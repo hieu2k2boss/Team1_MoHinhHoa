@@ -1,0 +1,113 @@
+\documentclass[../BaoCao.tex]{subfiles}
+\begin{document}
+
+Chương này hệ thống hóa ba khối lý thuyết làm nền cho toàn bộ phân tích phía sau: (1) mô hình hóa phần mềm hướng đối tượng bằng UML 2.5; (2) chỉ mục không gian Geohash và Uber H3 phục vụ truy vấn lân cận; và (3) các cơ chế kiểm soát đồng thời phân tán -- Optimistic Locking, Redis Distributed Lock, Idempotency và Transactional Outbox Pattern.
+
+\section{Mô hình hóa phần mềm hướng đối tượng với UML 2.5}
+\label{sec:uml}
+
+\subsection{Vai trò của UML trong phân tích thiết kế}
+
+UML (Unified Modeling Language) phiên bản 2.5 do OMG chuẩn hóa~\cite{omg2017uml} là ngôn ngữ trực quan dùng để đặc tả, trực quan hóa, xây dựng và ghi nhận tài liệu cho hệ thống phần mềm. Fowler~\cite{fowler2003uml} nhấn mạnh rằng giá trị của UML không nằm ở việc vẽ đủ mọi loại biểu đồ, mà ở chỗ chọn đúng biểu đồ để trả lời đúng câu hỏi phân tích. Trong học phần IT6818, năm loại biểu đồ được dùng thường xuyên nhất để phủ bốn góc nhìn: \textit{chức năng} (Use Case), \textit{tĩnh} (Class), \textit{động/tương tác} (Activity, Sequence), \textit{trạng thái} (State Machine) và \textit{triển khai} (Deployment).
+
+Bảng~\ref{tab:uml_views} tóm tắt cách ánh xạ từng góc nhìn sang mục tiêu phân tích của đề tài này.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{@{}L{3.0cm}L{4.4cm}Y@{}}
+    \toprule
+    \textbf{Biểu đồ} & \textbf{Góc nhìn} & \textbf{Câu hỏi phân tích trong đề tài} \\
+    \midrule
+    Use Case & Chức năng & Hệ thống cung cấp gì cho khách hàng, tài xế, quản trị viên và hệ thống ngoài? \\
+    Activity & Luồng nghiệp vụ & Luồng đặt chuyến, giữ chỗ thanh toán, vòng mở rộng bán kính và nhánh hủy diễn ra thế nào? \\
+    Class & Tĩnh / miền & Những thực thể nào cấu thành miền nghiệp vụ, quan hệ và thuộc tính khóa \texttt{version} ra sao? \\
+    Deployment & Triển khai & Hệ thống phân bố trên các node Kubernetes, Kafka, Redis, PostgreSQL như thế nào để mở rộng? \\
+    Sequence & Tương tác & Các thành phần trao đổi thông điệp gì trong luồng điều phối, khóa \texttt{SETNX} 15 giây và cập nhật trạng thái? \\
+    State Machine & Trạng thái & Vòng đời chuyến đi chuyển trạng thái theo sự kiện, điều kiện chặn (guard) và hành động nào? \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Ánh xạ các biểu đồ UML sang mục tiêu phân tích của đề tài}
+  \label{tab:uml_views}
+\end{table}
+
+\subsection{Biểu đồ Use Case và đặc tả ca sử dụng}
+
+Biểu đồ Use Case mô tả hệ thống dưới góc nhìn người dùng: các tác nhân (actor) tương tác với những chức năng nào. Mỗi ca sử dụng (use case) được đặc tả đầy đủ bằng luồng chính, luồng thay thế, điều kiện tiên quyết và hậu điều kiện. Quan hệ \texttt{include} biểu diễn hành vi bắt buộc dùng chung (ví dụ: ``Đặt chuyến'' luôn bao gồm ``Ghép cặp tự động''), quan hệ \texttt{extend} biểu diễn hành vi tùy chọn mở rộng.
+
+\subsection{Biểu đồ Hoạt động}
+
+Biểu đồ Hoạt động mô hình hóa luồng điều khiển và luồng dữ liệu giữa các hoạt động, thể hiện được rẽ nhánh (decision), song song hóa (fork/join) và ngoại lệ. Với bài toán điều phối, biểu đồ Hoạt động là công cụ phù hợp nhất để mô tả \textit{vòng lặp mở rộng bán kính} và \textit{các nhánh ngoại lệ}: tài xế từ chối, tài xế mất kết nối quá 15 giây, khách hàng hủy chuyến.
+
+\subsection{Biểu đồ Lớp và thuộc tính phiên bản}
+
+Biểu đồ Lớp mô tả cấu trúc tĩnh của miền nghiệp vụ: lớp, thuộc tính, phương thức và quan hệ (kết hợp, kế thừa, phụ thuộc). Trong đề tài này, lớp \texttt{Trip} mang thuộc tính \texttt{version} -- cơ sở của Optimistic Locking, và lớp \texttt{DispatchOffer} mang \texttt{lockKey} -- cơ sở của khóa phân tán. Việc đưa các thuộc tính kiểm soát đồng thời vào biểu đồ Lớp (thay vì chỉ mô tả ở mức hạ tầng) là điểm quan trọng: nó cho thấy tính an toàn đồng thời là \textit{thuộc tính miền} chứ không phải chi tiết triển khai~\cite{kleppmann2017designing}.
+
+\subsection{Biểu đồ Tuần tự và biểu đồ Máy trạng thái}
+
+Biểu đồ Tuần tự thể hiện tương tác theo thời gian giữa các thành phần, làm rõ thứ tự thông điệp, khối \texttt{alt} (rẽ nhánh) và \texttt{loop} (lặp). Biểu đồ Máy trạng thái mô hình hóa vòng đời của một thực thể: tập trạng thái hữu hạn, sự kiện kích hoạt, điều kiện chặn (guard condition), hành động (action) và trạng thái kế tiếp. Với vòng đời \texttt{Trip}, biểu đồ Máy trạng thái kèm bảng chuyển trạng thái là công cụ kiểm chứng tính đúng đắn: mọi tổ hợp (trạng thái, sự kiện) hoặc dẫn tới một trạng thái hợp lệ, hoặc bị chặn bởi guard.
+
+\section{Chỉ mục không gian: Geohash và Uber H3}
+\label{sec:spatial}
+
+Bài toán điều phối cần trả lời câu hỏi ``tài xế nào gần nhất?'' hàng nghìn lần mỗi giây. Truy vấn không gian thô (\texttt{ORDER BY distance LIMIT 1}) trên cơ sở dữ liệu quan hệ không đáp ứng được do phải quét toàn bộ. Giải pháp là \textit{chỉ mục không gian} (spatial index) chia bề mặt trái đất thành các ô rời rạc, để truy vấn lân cận chỉ cần duyệt một số ô kề nhau.
+
+\subsection{Geohash}
+
+Geohash mã hóa một cặp (vĩ độ, kinh độ) thành một chuỗi ký tự bằng cách chia đệ quy hình chữ nhật bao quanh. Mỗi ký tự thêm vào chuỗi tăng độ chính xác khoảng một bậc. Hai điểm có tiền tố Geohash chung càng dài thì càng gần nhau về mặt không gian. Nhược điểm cố hữu của Geohash là các ô có dạng chữ nhật, không đều cạnh, và hai điểm rất gần nhau có thể nằm hai bên biên ô với tiền tố khác nhau -- buộc phải truy vấn cả tám ô lân cận.
+
+\subsection{Uber H3}
+
+Uber H3~\cite{uber2018h3} khắc phục nhược điểm trên bằng cách chia bề mặt thành các ô \textit{lục giác} có kích thước gần bằng nhau. Mỗi ô H3 có một định danh 64-bit (H3 index) và mỗi ô có đúng sáu ô lân cận (sáu cạnh). Truy vấn lân cận theo bán kính $k$ (gọi là \textit{k-ring}) là hợp của các ô nằm trong khoảng cách $k$ ô, cho phép xấp xỉ đều mọi hướng -- điều mà lưới vuông không làm được vì khoảng cách chéo lớn hơn khoảng cách cạnh $\sqrt{2}$ lần.
+
+Với bài toán điều phối, mỗi tài xế được gán vào một ô H3 theo cấp phân giải phù hợp (khoảng vài trăm mét đến vài km), và mỗi ô H3 tự nhiên trở thành \textit{đơn vị phân mảnh} (shard) của Dispatch Service. Vòng mở rộng bán kính ứng với việc tăng dần $k$ của k-ring. Bảng~\ref{tab:h3_ring} minh họa quan hệ giữa vòng và bán kính.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{@{}ccL{3.6cm}Y@{}}
+    \toprule
+    \textbf{Vòng} & \textbf{Bán kính} & \textbf{Ý nghĩa} & \textbf{Hành động} \\
+    \midrule
+    1 & 1,5 km & Mật độ tài xế cao, khu trung tâm & Ghép ngay, ưu tiên tài xế gần nhất \\
+    2 & 3,0 km & Mật độ trung bình, giờ thấp điểm & Mở rộng k-ring, tăng ứng viên \\
+    3 & 5,0 km & Ngoại ô, giờ cao điểm & Mở rộng tối đa, chấp nhận chờ lâu hơn \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Vòng mở rộng bán kính tìm tài xế theo k-ring H3}
+  \label{tab:h3_ring}
+\end{table}
+
+\section{Kiểm soát đồng thời phân tán}
+\label{sec:concurrency}
+
+\subsection{Tính nhất quán và các mức độ cô lập}
+
+Trong hệ cơ sở dữ liệu giao dịch, tính cô lập (isolation) bảo đảm các giao dịch đồng thời không quan sát thấy trạng thái trung gian của nhau~\cite{gray1993transaction}. Mức cô lập mạnh nhất (serializable) đạt được bằng khóa bi quan (pessimistic locking): giao dịch phải giành khóa độc quyền trước khi ghi. Với hệ thống điều phối, khóa bi quan trên bản ghi \texttt{trip} và \texttt{driver} có thể giữ khóa lâu và gây deadlock khi nhiều giao dịch chờ chéo nhau. Vì thế đề tài kết hợp nhiều cơ chế nhẹ hơn.
+
+\subsection{Optimistic Locking}
+
+Optimistic Locking~\cite{kung1981optimistic} giả định tranh chấp là hiếm: mỗi bản ghi mang một cột \texttt{version}. Khi cập nhật, câu lệnh kèm điều kiện \texttt{WHERE version = ?} và tăng \texttt{version} lên một. Nếu số dòng bị ảnh hưởng bằng không, nghĩa là một giao dịch khác đã sửa bản ghi trước -- giao dịch hiện tại thất bại và được thử lại hoặc trả lỗi nghiệp vụ. Đây là cơ chế cốt lõi bảo vệ trạng thái \texttt{Trip}: nếu khách hàng hủy chuyến (tăng \texttt{version}) đúng lúc tài xế nhận (cũng cố tăng \texttt{version}), chỉ một trong hai thành công.
+
+\subsection{Redis Distributed Lock với SETNX và TTL}
+
+Redis cung cấp lệnh \texttt{SET key value NX PX ttl}: chỉ đặt khóa nếu khóa chưa tồn tại (\texttt{NX}), kèm thời gian sống tự hết hạn (\texttt{PX ttl}). Đây là nền tảng của khóa phân tán~\cite{nir2016redlock}: bên nào \texttt{SETNX} thành công thì giữ độc quyền tài nguyên trong khoảng \texttt{TTL}; các bên khác nhận giá trị rỗng và phải chờ hoặc chọn tài nguyên khác. TTL tự giải phóng khóa khi tiến trình giữ khóa chết -- tránh deadlock vĩnh viễn. Trong đề tài, hai lớp khóa được dùng: \texttt{lock:driver:\{driverId\}} TTL 15 giây giữ độc quyền tài xế trong lúc chờ phản hồi offer, và \texttt{lock:trip:\{tripId\}} kết hợp \texttt{Trip.version} khi tài xế bấm nhận chuyến.
+
+\subsection{Idempotency-Key}
+
+Trong môi trường mạng không ổn định, ứng dụng có thể gửi lại cùng một yêu cầu thanh toán (do timeout hoặc client retry). Nếu server xử lý mỗi lần gửi như một giao dịch mới, khách hàng có thể bị trừ tiền nhiều lần. \textit{Idempotency-Key} là một mã định danh do client sinh ra cho mỗi thao tác nghiệp vụ; server lưu kết quả theo khóa này và trả lại kết quả cũ khi nhận lại cùng khóa, bảo đảm \textit{hiệu ứng đúng một lần}~\cite{richardson2018microservices}.
+
+\subsection{Transactional Outbox Pattern}
+
+Khi một service phải cập nhật cơ sở dữ liệu \textit{và} phát sự kiện lên Kafka, hai thao tác này thuộc hai hệ thống khác nhau và không thể nằm trong cùng một giao dịch phân tán mà không dùng giao thức hai pha (vốn tốn kém và dễ treo). Transactional Outbox Pattern~\cite{richardson2018microservices} ghi sự kiện vào bảng \texttt{outbox} trong \textit{cùng giao dịch} cơ sở dữ liệu với thay đổi nghiệp vụ, sau đó một tiến trình relay đọc bảng outbox và phát lên Kafka. Nhờ vậy, hoặc cả hai cùng thành công, hoặc cả hai cùng thất bại -- không có trạng thái ``đã tạo chuyến nhưng sự kiện bị mất''.
+
+\subsection{Mô hình hàng đợi và lý thuyết xếp hàng}
+
+Để đánh giá khả năng mở rộng, đề tài dựa trên lý thuyết xếp hàng. Với một Pod/Shard có $W$ luồng xử lý (worker) và thời gian phục vụ trung bình $1/\mu$ mỗi yêu cầu, năng lực phục vụ tối đa là $W\mu$ yêu cầu/giây. Khi tốc độ đến $\lambda$ gần $W\mu$, độ trễ hàng đợi tăng phi tuyến (hiện tượng \textit{hockey stick}). Do đó mở rộng ngang chia tải $\lambda$ cho $S$ shard, giữ $\lambda/S$ thấp hơn nhiều so với $W\mu$ -- đây là cơ sở lý thuyết của biểu đồ thông lượng đo được ở Chương~\ref{chap:thuc_nghiem}.
+
+\section{Tổng kết chương}
+\label{sec:tong_ket_2}
+
+Chương này đã trình bày ba khối lý thuyết nền: UML 2.5 cho mô hình hóa, chỉ mục không gian Geohash/H3 cho truy vấn lân cận, và các cơ chế kiểm soát đồng thời phân tán (Optimistic Locking, Redis SETNX + TTL, Idempotency, Transactional Outbox). Chương tiếp theo áp dụng các lý thuyết này để phân tích yêu cầu và mô hình hóa nghiệp vụ.
+
+\end{document}

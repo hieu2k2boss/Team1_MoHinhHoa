@@ -1,0 +1,73 @@
+\documentclass[../BaoCao.tex]{subfiles}
+\begin{document}
+
+\section{Kết quả đạt được}
+\label{sec:ket_qua_dat_duoc}
+
+Báo cáo đã mô hình hóa và phân tích một cách có hệ thống hệ thống điều phối đặt xe và giao hàng theo thời gian thực, đối chiếu trực tiếp với bốn câu hỏi nghiên cứu đặt ra ở Chương~\ref{chap:gioi_thieu}:
+
+\begin{description}[itemsep=3pt]
+  \item[\textbf{RQ1 -- Mô hình hóa.}] Đã xây dựng đầy đủ bộ biểu đồ UML 2.5 phủ bốn góc nhìn: biểu đồ Use Case tổng quát với mười ca sử dụng UC01--UC10 và đặc tả chi tiết ba ca trọng tâm (UC02, UC05, UC07); biểu đồ Hoạt động thể hiện luồng đặt chuyến, vòng mở rộng bán kính và các nhánh ngoại lệ; biểu đồ Lớp miền nghiệp vụ với năm thực thể, bốn kiểu liệt kê trạng thái và \texttt{version} nằm ở lớp cơ sở. Các mô hình này trả lời trung thực câu hỏi ``miền nghiệp vụ gồm gì và vận hành ra sao''.
+  \item[\textbf{RQ2 -- Kiến trúc.}] Đã thiết kế kiến trúc microservices hướng sự kiện tách bạch \textit{luồng dữ liệu nóng} (Location Ingestion $\rightarrow$ Kafka theo \texttt{region\_id}/H3 $\rightarrow$ Redis Geo/H3 $\rightarrow$ Time-Series DB) khỏi \textit{luồng giao dịch -- điều phối} (Trip $\rightarrow$ Dispatch $\rightarrow$ Payment). Biểu đồ Triển khai mô tả cụm Kubernetes với HPA, Kafka 3 broker, Redis Cluster 6 node và PostgreSQL phân mảnh theo \texttt{city\_id}.
+  \item[\textbf{RQ3 -- An toàn đồng thời.}] Đã phân tích hình thức ba kịch bản xung đột và chứng minh ba bất biến an toàn: I1 (không ghép trùng) nhờ tính loại trừ tương hỗ của \texttt{SETNX} hai lớp; I2 (không nhận chuyến đã hủy) nhờ so-sánh-và-ghi trên cột \texttt{version}; I3 (thanh toán đúng một lần) nhờ \texttt{Idempotency-Key}. Tính không deadlock được chứng minh bằng thứ tự khóa toàn cục cùng TTL hữu hạn 15 giây.
+  \item[\textbf{RQ4 -- Khả năng mở rộng.}] Thực nghiệm mô phỏng tải trên bốn cấu hình cho thấy hệ thống mở rộng gần tuyến tính: thông lượng tăng từ 1.897 lên 12.656 yêu cầu/giây (tăng tốc $6{,}67\times$, hiệu quả 83,4\%), p99 luôn dưới ngưỡng SLO 2 giây, 10.906 xung đột bị chặn và 0\% ghép trùng trên 24.411 chuyến.
+\end{description}
+
+Bảng~\ref{tab:dinh_luong} đối chiếu các kết quả định lượng chính với mục tiêu đã đặt.
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{4.8cm} L{4.0cm} c Y@{}}
+    \toprule
+    \textbf{Chỉ số} & \textbf{Mục tiêu / Kỳ vọng} & \textbf{Kết quả} & \textbf{Kết luận} \\
+    \midrule
+    Thông lượng ghép cặp (8 shard) & $\ge 10.000$ req/s & 12.656 req/s & Vượt mục tiêu \\
+    Tăng tốc mở rộng (1$\to$8 shard) & gần tuyến tính & $6{,}67\times$ & Đạt \\
+    Hiệu quả mở rộng ngang & cao & 83,4\% & Đạt \\
+    Độ trễ p99 (tải cao nhất) & $< 2.000$ ms & 589,9 ms & Đạt, dư 3,4$\times$ \\
+    Ghép trùng tài xế & $0\%$ & $0/24.411$ & Đạt tuyệt đối \\
+    Xung đột bị khóa chặn & $> 0$, không thất bại & 10.906 & Đạt \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Đối chiếu kết quả định lượng với mục tiêu đề tài}
+  \label{tab:dinh_luong}
+\end{table}
+
+\section{Đóng góp chính}
+\label{sec:dong_gop}
+
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{Khung mô hình hóa tách hai luồng.} Báo cáo chỉ ra rằng chìa khóa của bài toán không nằm ở việc làm nhanh một luồng duy nhất, mà ở chỗ \textit{tách} luồng dữ liệu nóng (GPS, tần suất cao, không cần giao dịch) khỏi luồng giao dịch (chuyến đi, thanh toán, cần tính đúng đắn). Việc mô hình hóa rõ ranh giới này ở mức kiến trúc và biểu đồ Lớp là đóng góp phân tích cốt lõi.
+  \item \textbf{An toàn đồng thời như thuộc tính miền.} Thay vì coi khóa phân tán là chi tiết hạ tầng, báo cáo đưa \texttt{version} và \texttt{idempotencyKey} vào biểu đồ Lớp và chứng minh các bất biến ở mức mô hình hình thức -- giúp tính đúng đắn có thể kiểm chứng độc lập với mã nguồn.
+  \item \textbf{Bộ biểu đồ vẽ bằng TikZ, biên dịch độc lập.} Toàn bộ năm biểu đồ UML được vẽ trực tiếp bằng TikZ trong tệp LaTeX (đi kèm mã PlantUML trong thư mục \texttt{uml/} để tham chiếu), bảo đảm \texttt{pdflatex} xuất vector sắc nét mà không phụ thuộc công cụ Java bên ngoài.
+  \item \textbf{Thực nghiệm tái lập được.} Toàn bộ số liệu Chương~\ref{chap:thuc_nghiem} sinh từ \texttt{src/simulate\_dispatch.py} với hạt giống công bố, kèm tệp \texttt{benchmark\_results.json} và biểu đồ, cho phép người đọc tái lập kết quả.
+\end{enumerate}
+
+\section{Hạn chế}
+\label{sec:han_che}
+
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Thực nghiệm là mô phỏng.} Số liệu đến từ mô hình hàng đợi tham số hóa bằng micro-benchmark, chưa triển khai trên cụm Kubernetes thực với mạng và phần cứng thật. Vì vậy con số tuyệt đối mang tính đại diện bậc độ lớn, không phải cam kết hiệu năng sản xuất.
+  \item \textbf{Chưa mô hình hóa vòng phản hồi auto-scale.} Các cấu hình được đo tĩnh (1/2/4/8 shard); báo cáo chưa mô phỏng việc HPA thêm/bớt Pod động theo Kafka lag trong lúc tải biến thiên.
+  \item \textbf{Kiểm chứng hình thức chưa đầy đủ.} Bất biến được chứng minh bằng lập luận tay và kiểm tra bằng mô phỏng; chưa dùng model checking để vét cạn mọi interleaving của kịch bản 2 và 3.
+  \item \textbf{Phạm vi nghiệp vụ.} Báo cáo không đi sâu vào giá cước động (surge pricing), định tuyến đường đi tối ưu hay chống gian lận; đây là các module tích hợp ở mức giao diện.
+\end{itemize}
+
+\section{Hướng phát triển}
+\label{sec:huong_phat_trien}
+
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{Kiểm chứng hình thức bằng TLA$^+$ hoặc mô hình kiểm tra.} Đặc tả máy trạng thái \texttt{Trip} và giao thức khóa hai lớp bằng TLA$^+$, dùng TLC/PlusCal để vét cạn mọi interleaving và chứng minh I1--I2 một cách máy móc thay vì bằng lập luận tay.
+  \item \textbf{Triển khai thực nghiệm trên Kubernetes.} Dựng cụm thật với Kafka, Redis Cluster, PostgreSQL phân mảnh và HPA; so sánh số liệu thực với mô phỏng để hiệu chỉnh tham số hàng đợi và mô hình hóa vòng phản hồi auto-scale theo thời gian thực.
+  \item \textbf{Mở rộng đa vùng (multi-region).} Nghiên cứu điều phối xuyên vùng địa lý với dữ liệu nhân bản, xử lý chuyến đi qua ranh giới thành phố và giao thức đồng thuận giữa các cụm.
+  \item \textbf{Tích hợp học máy cho điều phối.} Bổ sung mô hình dự báo nhu cầu và tối ưu gán cặp (matching) dựa trên dự báo, đặt lên trên hạ tầng an toàn đã xây dựng -- tận dụng chính các bất biến ở Chương~\ref{chap:thuc_nghiem} làm ràng buộc cứng.
+  \item \textbf{Quan sát và vận hành (observability).} Hoàn thiện dashboard Prometheus/Grafana, cảnh báo theo độ trễ hàng đợi Kafka và tỷ lệ xung đột, cùng quy trình diễn tập sự cố (chaos engineering) cho các kịch bản đã phân tích.
+\end{enumerate}
+
+\section{Kết luận}
+\label{sec:ket_luan_cuoi}
+
+Hệ thống điều phối đặt xe và giao hàng thời gian thực là một bài toán mẫu mực của mô hình hóa và phân tích phần mềm: nó đòi hỏi đồng thời \textit{mô hình hóa đúng} nghiệp vụ, \textit{thiết kế kiến trúc} tách bạch các luồng có đặc trưng tải khác nhau, và \textit{lập luận chặt} về tính an toàn đồng thời. Báo cáo đã chứng minh rằng bằng cách kết hợp kiến trúc hướng sự kiện, chỉ mục không gian H3, khóa phân tán hai lớp và Optimistic Locking, một hệ thống như vậy có thể mở rộng ngang gần tuyến tính (hiệu quả 83,4\%) trong khi vẫn bảo toàn các bất biến an toàn (0\% ghép trùng) và giữ độ trễ dưới ngưỡng SLO. Những kết quả này, cùng bộ biểu đồ UML và mã nguồn mô phỏng tái lập được, là cơ sở vững chắc cho các hướng phát triển tiếp theo.
+
+\end{document}

@@ -1,0 +1,154 @@
+\documentclass[../BaoCao.tex]{subfiles}
+\begin{document}
+
+Phụ lục này cung cấp đặc tả chi tiết cho toàn bộ mười ca sử dụng UC01--UC10 (bổ sung cho ba ca trọng tâm đã đặc tả ở Chương~\ref{chap:phan_tich}) và danh mục đầy đủ các sự kiện Kafka cùng hợp đồng API giữa các service.
+
+\section{Đặc tả đầy đủ các ca sử dụng UC01--UC10}
+\label{app:uc_full}
+
+Bảng~\ref{tab:uc_full} tóm tắt luồng chính, tác nhân phụ và hậu điều kiện của từng ca sử dụng.
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}l L{2.6cm} Y L{3.2cm}@{}}
+    \toprule
+    \textbf{Mã} & \textbf{Tác nhân} & \textbf{Luồng chính (rút gọn)} & \textbf{Hậu điều kiện} \\
+    \midrule
+    UC01 & Khách hàng, Tài xế & Gửi thông tin đăng ký/đăng nhập; API Gateway cấp JWT kèm role (customer/driver/admin). & Phiên xác thực hợp lệ; JWT lưu ở client. \\
+    UC02 & Khách hàng & Chọn điểm đón/đến, sinh \texttt{Idempotency-Key}, \texttt{POST /trips}; Trip Service tạo \texttt{CREATED} + outbox. & Một \texttt{Trip} cho mỗi khóa; \texttt{TripCreatedEvent} phát đúng một lần. \\
+    UC03 & Khách hàng & \texttt{DELETE /trips/\{id\}} ở mốc hợp lệ; áp chính sách phí theo trạng thái. & \texttt{Trip} chuyển \texttt{CANCELLED}; tài xế được giải phóng. \\
+    UC04 & Khách hàng & Mở WebSocket; đăng ký theo dõi \texttt{tripId}; nhận luồng vị trí/trạng thái. & Kết nối duy trì; cập nhật đẩy theo thời gian thực. \\
+    UC05 & Khách hàng, Cổng thanh toán & Tiêu thụ \texttt{TripCompletedEvent}; authorize + capture idempotent. & \texttt{PaymentTransaction} \texttt{CAPTURED} tối đa một lần. \\
+    UC06 & Tài xế & Driver App gửi GPS mỗi 3--5 giây; Location Ingestion đẩy Kafka, cập nhật Redis Geo/H3. & Chỉ mục vị trí tươi; vết GPS ghi bất đồng bộ. \\
+    UC07 & Tài xế & Nhận \texttt{DispatchOffer}; chấp nhận/từ chối trong 15 giây. & Tài xế gán tối đa một chuyến; không ghép trùng. \\
+    UC08 & Tài xế & Báo mốc \texttt{driverArrived}/\texttt{startTrip}/\texttt{endTrip}; Trip Service cập nhật có kiểm \texttt{version}. & \texttt{Trip} chuyển trạng thái hợp lệ. \\
+    UC09 & Hệ thống & Tiêu thụ \texttt{TripCreatedEvent}; vòng mở rộng bán kính; \texttt{SETNX} hai lớp; phát offer. & Gán tài xế hoặc hủy sau ba vòng. \\
+    UC10 & Quản trị viên & Xem số liệu thông lượng/độ trễ/Kafka lag; điều chỉnh ngưỡng HPA. & Cấu hình mở rộng được cập nhật. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Đặc tả rút gọn mười ca sử dụng}
+  \label{tab:uc_full}
+\end{table}
+
+\subsection{UC03 -- Hủy chuyến}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.2cm}Y@{}}
+    \toprule
+    \textbf{Thuộc tính} & \textbf{Nội dung} \\
+    \midrule
+    Điều kiện tiên quyết & \texttt{Trip} ở trạng thái chưa kết thúc; khách đã xác thực và là chủ chuyến. \\
+    Luồng chính &
+    (1) Khách gọi \texttt{DELETE /trips/\{id\}} kèm \texttt{Idempotency-Key}. \newline
+    (2) Trip Service đọc trạng thái hiện tại và \texttt{version}. \newline
+    (3) Cập nhật \texttt{CANCELLED} bằng \texttt{UPDATE \ldots WHERE version = ?}. \newline
+    (4) Giải phóng \texttt{lock:driver} (nếu đang giữ); phát \texttt{TripCancelledEvent}. \\
+    Luồng thay thế & Hủy khi đã \texttt{DRIVER\_ASSIGNED}: áp chính sách phí hủy muộn. \newline
+    Hủy đồng thời với nhận: chỉ một bên thắng nhờ kiểm \texttt{version} (xem Chương~\ref{chap:thuc_nghiem}). \\
+    Hậu điều kiện & \texttt{Trip} \texttt{CANCELLED} bất biến; tài xế rảnh; không phát sinh offer mới. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Đặc tả UC03 -- Hủy chuyến}
+  \label{tab:uc03}
+\end{table}
+
+\subsection{UC06 -- Cập nhật vị trí GPS}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.2cm}Y@{}}
+    \toprule
+    \textbf{Thuộc tính} & \textbf{Nội dung} \\
+    \midrule
+    Điều kiện tiên quyết & Tài xế \texttt{AVAILABLE} hoặc \texttt{ON\_TRIP}; kết nối hợp lệ. \\
+    Luồng chính &
+    (1) Driver App gửi \texttt{POST /locations} mỗi 3--5 giây. \newline
+    (2) Location Ingestion Service xác thực nhẹ và đẩy vào Kafka theo \texttt{region\_id}. \newline
+    (3) Consumer cập nhật \texttt{GEOADD} + ô H3 trên Redis Cluster (đường nóng, trong bộ nhớ). \newline
+    (4) Sink bất đồng bộ ghi vết vào ScyllaDB/Time-Series (TTL 90 ngày). \\
+    Luồng thay thế & Mất kết nối: client buffer và gửi bù; bản ghi cũ bị loại theo timestamp. \\
+    Hậu điều kiện & Vị trí tươi trong chỉ mục không gian; không ghi vào PostgreSQL giao dịch. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Đặc tả UC06 -- Cập nhật vị trí GPS}
+  \label{tab:uc06}
+\end{table}
+
+\subsection{UC08 -- Cập nhật trạng thái chuyến}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.2cm}Y@{}}
+    \toprule
+    \textbf{Thuộc tính} & \textbf{Nội dung} \\
+    \midrule
+    Điều kiện tiên quyết & Tài xế đã được gán cho chuyến; trạng thái tiền đề hợp lệ (Bảng~\ref{tab:state_transition}). \\
+    Luồng chính &
+    (1) Tài xế báo \texttt{driverArrived} (GPS $\le$ 100 m) / \texttt{startTrip} / \texttt{endTrip}. \newline
+    (2) Trip Service kiểm tra chuyển dịch hợp lệ theo máy trạng thái. \newline
+    (3) \texttt{UPDATE \ldots WHERE version = ?}; phát sự kiện tương ứng. \\
+    Luồng thay thế & Chuyển dịch không hợp lệ (sai trạng thái): trả \texttt{409 Conflict}, không đổi trạng thái. \\
+    Hậu điều kiện & \texttt{Trip} ở trạng thái mới hợp lệ; sự kiện đẩy tới khách qua WebSocket. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Đặc tả UC08 -- Cập nhật trạng thái chuyến}
+  \label{tab:uc08}
+\end{table}
+
+\section{Danh mục sự kiện Kafka}
+\label{app:kafka_events}
+
+Mọi sự kiện được phát qua Transactional Outbox để bảo đảm ``đã ghi DB thì chắc chắn phát sự kiện''. Khóa phân vùng (\texttt{key}) quyết định thứ tự trong một phân vùng.
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{4.0cm} L{2.6cm} L{2.8cm} Y@{}}
+    \toprule
+    \textbf{Sự kiện} & \textbf{Nguồn phát} & \textbf{Key / Topic} & \textbf{Payload chính} \\
+    \midrule
+    \texttt{TripCreatedEvent} & Trip Service (outbox) & \texttt{region\_id} / \texttt{trip-events} & tripId, pickup, dropoff, cityId, idempotencyKey, version \\
+    \texttt{TripAssignedEvent} & Trip Service & \texttt{tripId} / \texttt{trip-events} & tripId, driverId, offerId, version \\
+    \texttt{TripStatusChangedEvent} & Trip Service & \texttt{tripId} / \texttt{trip-events} & tripId, fromStatus, toStatus, version, ts \\
+    \texttt{TripCancelledEvent} & Trip Service & \texttt{tripId} / \texttt{trip-events} & tripId, reason, cancelledBy, fee \\
+    \texttt{TripCompletedEvent} & Trip Service & \texttt{tripId} / \texttt{trip-events} & tripId, fare, distance, completedAt \\
+    \texttt{DispatchOfferEvent} & Dispatch Service & \texttt{driverId} / \texttt{dispatch} & offerId, tripId, driverId, radiusKm, expiresAt \\
+    \texttt{OfferResolvedEvent} & Dispatch Service & \texttt{tripId} / \texttt{dispatch} & offerId, outcome (ACCEPTED/REJECTED/EXPIRED) \\
+    \texttt{LocationPingEvent} & Location Ingestion & \texttt{region\_id} / \texttt{location} & driverId, lat, lng, h3Cell, ts \\
+    \texttt{PaymentCapturedEvent} & Payment Service & \texttt{tripId} / \texttt{payments} & tripId, idempotencyKey, amount, status \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Danh mục sự kiện Kafka và khóa phân vùng}
+  \label{tab:kafka_events}
+\end{table}
+
+\section{Hợp đồng API chính}
+\label{app:api}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{1.3cm} L{4.2cm} L{3.0cm} Y@{}}
+    \toprule
+    \textbf{Method} & \textbf{Endpoint} & \textbf{Header bắt buộc} & \textbf{Mô tả / Mã lỗi} \\
+    \midrule
+    POST & \texttt{/auth/login} & --- & Trả JWT; \texttt{401} sai thông tin. \\
+    POST & \texttt{/trips} & \texttt{Authorization}, \texttt{Idempotency-Key} & Tạo chuyến; \texttt{201} hoặc trả lại kết quả cũ; \texttt{503} khi DB lỗi. \\
+    DELETE & \texttt{/trips/\{id\}} & \texttt{Authorization}, \texttt{Idempotency-Key} & Hủy chuyến; \texttt{409} nếu sai trạng thái. \\
+    POST & \texttt{/trips/\{id\}/offers/\{offerId\}:accept} & \texttt{Authorization} & Tài xế nhận; \texttt{409} nếu chuyến đã hủy/đã gán. \\
+    POST & \texttt{/trips/\{id\}/offers/\{offerId\}:reject} & \texttt{Authorization} & Tài xế từ chối; giải phóng khóa. \\
+    POST & \texttt{/locations} & \texttt{Authorization} & Nhận GPS; \texttt{202 Accepted} (ghi bất đồng bộ). \\
+    GET & \texttt{/trips/\{id\}/stream} & \texttt{Authorization} & Nâng cấp WebSocket theo dõi chuyến. \\
+    POST & \texttt{/payments} & \texttt{Authorization}, \texttt{Idempotency-Key} & Thanh toán; trả kết quả cũ nếu khóa trùng. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Hợp đồng API chính giữa client và hệ thống}
+  \label{tab:api}
+\end{table}
+
+\end{document}

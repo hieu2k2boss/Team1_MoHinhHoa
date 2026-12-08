@@ -1,0 +1,92 @@
+@startuml 03_sequence_dispatch
+' =====================================================================
+'  Biểu đồ Tuần tự - Luồng điều phối thời gian thực + khóa SETNX 15s
+'  Học phần IT6818 - Nhóm 1 - Tháng 12/2026
+' =====================================================================
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam sequence {
+  ArrowColor #14346A
+  LifeLineBorderColor #14346A
+  ParticipantBackgroundColor #E8EEF7
+  ParticipantBorderColor #14346A
+  GroupBorderColor #B4141C
+}
+
+actor "Khách hàng" as CUS
+participant "API Gateway" as GW
+participant "Trip Service" as TRIP
+database "PostgreSQL\n(sharded city_id)" as PG
+participant "Kafka" as KAFKA
+participant "Dispatch Service" as DISP
+database "Redis Cluster\n(SETNX + Geo/H3)" as REDIS
+participant "WebSocket Gateway" as WS
+actor "Tài xế" as DRV
+participant "Payment Service" as PAY
+
+== Giai đoạn 1: Tạo chuyến (Transactional Path) ==
+CUS -> GW : POST /trips (Idempotency-Key)
+GW -> GW : JWT verify + Rate limit + Idempotency check
+GW -> TRIP : createTrip(request)
+TRIP -> PG : INSERT trip (status=CREATED)
+PG --> TRIP : tripId, version=0
+TRIP -> PG : INSERT outbox(TripCreatedEvent)
+TRIP --> GW : 201 Created (tripId)
+GW --> CUS : 201 Created
+
+== Giai đoạn 2: Phát sự kiện bất đồng bộ qua Outbox ==
+TRIP ->> KAFKA : publish TripCreatedEvent (key=region_id)
+KAFKA ->> DISP : consume TripCreatedEvent
+
+== Giai đoạn 3: Vòng điều phối mở rộng bán kính ==
+loop Vòng 1..3 (1.5km → 3km → 5km)
+  DISP -> REDIS : GEOSEARCH k-ring(h3Cell, radius)
+  REDIS --> DISP : danh sách tài xế khả dụng
+  alt Có tài xế gần nhất
+    DISP -> REDIS : SETNX lock:driver:{id} TTL=15s
+    alt Giành khóa thành công (NX = OK)
+      REDIS --> DISP : OK
+      DISP -> WS : push DispatchOffer(tripId, offerId, 15s)
+      WS -> DRV : DispatchOffer (WebSocket)
+      note right of DRV : Tài xế có 15 giây\nđể phản hồi
+      alt Tài xế CHẤP NHẬN trong 15s
+        DRV -> WS : accept(offerId)
+        WS -> DISP : accept(offerId)
+        DISP -> REDIS : SETNX lock:trip:{tripId}
+        REDIS --> DISP : OK
+        DISP -> TRIP : confirmAssignment(tripId, driverId, version)
+        TRIP -> PG : UPDATE trip SET driver_id=?, status=DRIVER_ASSIGNED,\n version=version+1 WHERE id=? AND version=?
+        PG --> TRIP : 1 row affected
+        TRIP ->> KAFKA : publish TripAssignedEvent
+        TRIP --> WS : assignment confirmed
+        WS -> CUS : tài xế đã nhận chuyến (qua WS của khách)
+        WS -> DRV : chuyến đã xác nhận
+      else Tài xế TỪ CHỐI
+        DRV -> WS : reject(offerId)
+        WS -> DISP : reject(offerId)
+        DISP -> REDIS : DEL lock:driver:{id}
+        note right of DISP : thử tài xế khác cùng vòng
+      else TIMEOUT 15 giây
+        DISP -> DISP : @Scheduled quét offer hết hạn
+        DISP -> REDIS : DEL lock:driver:{id}
+        note right of DISP : chuyển vòng mở rộng tiếp theo
+      end
+    else Thua khóa (NX = null)
+      REDIS --> DISP : NULL (đã bị giữ)
+      DISP -> DISP : loại tài xế, chọn ứng viên kế tiếp
+    end
+  else Không còn tài xế trong bán kính
+    DISP -> DISP : tăng vòng (max=3)
+  end
+end
+
+== Giai đoạn 4: Kết thúc & thanh toán (Idempotent) ==
+DRV -> WS : driverArrived / startTrip / completeTrip
+WS -> TRIP : updateStatus(...)
+TRIP -> PG : UPDATE trip (version check)
+TRIP ->> KAFKA : publish TripCompletedEvent
+KAFKA ->> PAY : consume TripCompletedEvent
+PAY -> PAY : Idempotency-Key = tripId+seq
+PAY --> CUS : biên lai / hoàn tiền
+
+@enduml

@@ -1,0 +1,21 @@
+\documentclass[../BaoCao.tex]{subfiles}
+\begin{document}
+\begin{center}
+    \Large{\textbf{TÓM TẮT NỘI DUNG BÁO CÁO}}\\
+\end{center}
+\vspace{0.5cm}
+
+Các nền tảng đặt xe công nghệ và giao hàng tức thời (ride-hailing và express delivery) vận hành trong môi trường thời gian thực với hai đặc trưng định lượng khắc nghiệt: mỗi tài xế cập nhật vị trí GPS mỗi 3--5 giây, và mỗi yêu cầu đặt chuyến phải được ghép cặp cung--cầu trong 1--2 giây. Báo cáo mô hình hóa và phân tích hệ thống điều phối đáp ứng đồng thời ba thách thức: \textit{xung đột đồng thời} (hai yêu cầu tranh một tài xế, hoặc khách hủy đúng lúc tài xế nhận cuốc), \textit{nghẽn cổ chai I/O} khi ghi liên tục dòng GPS vào cơ sở dữ liệu quan hệ, và \textit{khả năng mở rộng ngang} theo vùng địa lý mà không làm sai lệch trạng thái chuyến hay phát sinh ghép trùng tài xế.
+
+\textbf{Chương 1} đặt bối cảnh và phát biểu ba thách thức kỹ thuật cùng mục tiêu, phạm vi mô hình hóa. \textbf{Chương 2} hệ thống hóa cơ sở lý thuyết: mô hình hóa hướng đối tượng với UML 2.5, chỉ mục không gian Geohash và Uber H3, cùng các cơ chế kiểm soát đồng thời phân tán (Optimistic Locking, Redis Distributed Lock, Idempotency và Transactional Outbox Pattern). \textbf{Chương 3} phân tích yêu cầu và mô hình hóa nghiệp vụ qua biểu đồ Use Case tổng quát (UC01--UC10), biểu đồ Hoạt động luồng đặt chuyến và biểu đồ Lớp miền nghiệp vụ. \textbf{Chương 4} thiết kế kiến trúc mở rộng và mô hình hành vi chi tiết: biểu đồ Triển khai trên Kubernetes với HPA, Kafka, Redis Cluster và PostgreSQL phân mảnh; biểu đồ Tuần tự luồng điều phối với khóa \texttt{SETNX} 15 giây; và biểu đồ Máy trạng thái vòng đời \texttt{Trip} kèm bảng chuyển trạng thái đầy đủ. \textbf{Chương 5} phân tích hình thức ba kịch bản xung đột để chứng minh tính an toàn và không deadlock, rồi trình bày thực nghiệm mô phỏng tải với bốn cấu hình mở rộng (1, 2, 4, 8 Pod/Shard; 2.000--24.000 tài xế; 1.200--14.400 yêu cầu đồng thời). \textbf{Chương 6} kết luận và nêu hướng phát triển. Hai phụ lục cung cấp đặc tả chi tiết ca sử dụng, luồng sự kiện Kafka/API và bảng phân công công việc của bốn thành viên.
+
+Kết quả thực nghiệm chính: hệ thống đạt thông lượng ghép cặp từ \textbf{1.897} lên \textbf{12.656} yêu cầu/giây khi mở rộng từ 1 lên 8 shard (tăng tốc \textbf{6,67$\times$}, hiệu quả 83,4\%); độ trễ p99 luôn dưới \textbf{590~ms}, thấp hơn nhiều so với ngưỡng SLO 2~s; có \textbf{10.906} xung đột đồng thời được cơ chế khóa phân tán chặn lại và \textbf{0 ca ghép trùng tài xế} (double-assignment = 0\%) trên toàn bộ 24.411 chuyến được ghép thành công.
+
+\vspace{0.5cm}
+\begin{flushright}
+\begin{tabular}{@{}c@{}}
+\textit{Hà Nội, 12/2026}\\
+\textbf{Nhóm 1 -- Phạm Trung Hiếu (Nhóm trưởng)}
+\end{tabular}
+\end{flushright}
+\end{document}

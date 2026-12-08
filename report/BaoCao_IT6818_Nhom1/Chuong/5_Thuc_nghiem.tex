@@ -1,0 +1,222 @@
+\documentclass[../BaoCao.tex]{subfiles}
+\begin{document}
+
+Chương này gồm hai phần. Phần thứ nhất phân tích hình thức ba kịch bản xung đột cốt lõi đã nêu ở Chương~\ref{chap:gioi_thieu}, chứng minh hệ thống thỏa mãn các bất biến an toàn (safety) và không rơi vào trạng thái treo (deadlock-free, tức bảo đảm liveness). Phần thứ hai trình bày thực nghiệm mô phỏng tải với bốn cấu hình mở rộng ngang, đo thông lượng, độ trễ phân vị và số xung đột bị cơ chế khóa phân tán chặn lại. Toàn bộ số liệu trong chương được sinh trực tiếp bởi \texttt{src/simulate\_dispatch.py} với hạt giống \texttt{--seed 47} và năm lần lặp cho mỗi cấu hình, nên có thể tái lập chính xác.
+
+\section{Mô hình hình thức và các bất biến an toàn}
+\label{sec:mo_hinh_hinh_thuc}
+
+\subsection{Trạng thái, khóa và quan hệ chuyển dịch}
+
+Ký hiệu $\mathcal{D}$ là tập tài xế, $\mathcal{T}$ là tập chuyến. Tại mỗi thời điểm, mỗi tài xế $d \in \mathcal{D}$ có một khóa phân tán $L_d \in \{\bot\} \cup \mathcal{T}$: $L_d = \bot$ nghĩa là tài xế rảnh, $L_d = t$ nghĩa là tài xế đang bị giữ cho chuyến $t$ trong thời gian chờ phản hồi offer. Mỗi chuyến $t$ có cặp trạng thái--phiên bản $(\sigma_t, v_t)$, với $\sigma_t \in \{\textsf{CREATED}, \textsf{MATCHING}, \textsf{DRIVER\_ASSIGNED}, \textsf{ARRIVED\_PICKUP}, \textsf{IN\_PROGRESS}, \textsf{COMPLETED}, \textsf{CANCELLED}\}$ như bảng chuyển trạng thái ở Chương~\ref{chap:kien_truc}. Tập chuyến \textit{đang hoạt động} là
+\[
+  \mathcal{A} = \{\, t \in \mathcal{T} : \sigma_t \in \{\textsf{DRIVER\_ASSIGNED}, \textsf{ARRIVED\_PICKUP}, \textsf{IN\_PROGRESS}\} \,\}.
+\]
+
+Hai thao tác ghi quyết định tính an toàn:
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Giữ tài xế} là phép nguyên tử $\textsc{Setnx}(d) = (L_d = \bot)\ ?\, (L_d \leftarrow t,\ \top) : \bot$. Redis thực thi lệnh theo mô hình đơn luồng nên hai lời gọi đồng thời không thể cùng quan sát $L_d = \bot$~\cite{redis2024geo}: đúng một lời gọi thắng.
+  \item \textbf{Chốt chuyến} là phép ghi có điều kiện $\textsc{Cas}(t, v) = (\sigma_t, v_t) \leftarrow (\textsf{DRIVER\_ASSIGNED}, v{+}1)$ \textit{nếu và chỉ nếu} $v_t = v$. Đây chính là Optimistic Locking bằng cột \texttt{version}~\cite{kung1981optimistic}.
+\end{itemize}
+
+\subsection{Ba bất biến cần chứng minh}
+
+\begin{description}[itemsep=3pt]
+  \item[\textbf{I1 -- Không ghép trùng (No double assignment):}] với mọi $d \in \mathcal{D}$, $|\{\, t \in \mathcal{A} : \text{driver}(t) = d \,\}| \le 1$. Một tài xế không bao giờ phục vụ hai chuyến đang hoạt động cùng lúc.
+  \item[\textbf{I2 -- Không nhận chuyến đã hủy (No accept-after-cancel):}] nếu tại một thời điểm $\sigma_t = \textsf{CANCELLED}$ thì không có chuyển dịch hợp lệ nào đưa $t$ trở lại $\mathcal{A}$.
+  \item[\textbf{I3 -- Thanh toán đúng một lần (Single charge):}] mỗi chuyến $t$ có tối đa một giao dịch ở trạng thái $\textsf{CAPTURED}$.
+\end{description}
+
+\section{Kịch bản 1 -- Hai yêu cầu tranh một tài xế gần nhất}
+\label{sec:kb1}
+
+Hai yêu cầu $r_1, r_2$ cùng chọn tài xế $d$ là ứng viên gần nhất. Trình tự tương tranh và kết luận:
+
+\begin{enumerate}[itemsep=2pt]
+  \item Cả hai gọi $\textsc{Setnx}(d)$ cho cùng khóa \texttt{lock:driver:\{d\}}. Do tính nguyên tử của Redis, hoặc $r_1$ thắng ($L_d$ gán cho $r_1$), hoặc $r_2$ thắng -- \textit{không} có trường hợp cả hai cùng thấy $L_d = \bot$.
+  \item Giả sử $r_1$ thắng. $r_2$ nhận giá trị rỗng, bị loại khỏi ứng viên $d$ và chuyển sang ứng viên kế tiếp trong cùng vòng, hoặc sang vòng mở rộng bán kính lớn hơn. $r_2$ không bao giờ phát offer tới $d$ đồng thời với $r_1$.
+  \item Do đó tại mọi thời điểm chỉ có tối đa một offer \textit{đang hiệu lực} trỏ tới $d$, và chỉ offer đó mới có thể dẫn tới gán chuyến. Mệnh đề I1 được bảo toàn bởi tính loại trừ tương hỗ trên khóa tài xế.
+\end{enumerate}
+
+Trường hợp khóa tài xế hết hạn (TTL 15 giây) \textit{trong khi} $r_1$ vẫn chờ: offer của $r_1$ cũng đã hết hạn theo \texttt{expiresAt}, nên $r_2$ có thể giành khóa và gửi offer mới, nhưng phản hồi muộn của $r_1$ bị từ chối bởi điều kiện guard ``offer còn hạn'' tại máy trạng thái (Mục~\ref{sec:statemachine}). Hai offer \textit{hiệu lực} vẫn không thể cùng tồn tại, nên I1 không bị vi phạm.
+
+\section{Kịch bản 2 -- Khách hủy đồng thời với tài xế nhận chuyến}
+\label{sec:kb2}
+
+Đây là kịch bản nguy hiểm nhất: hai thao tác ghi cạnh tranh trên cùng một \texttt{Trip}. Gọi $t_c$ là thời điểm giao dịch hủy của khách và $t_a$ là thời điểm giao dịch nhận của tài xế. Vì hai giao dịch được tuần tự hóa trên cùng bản ghi, chỉ có hai thứ tự khả dĩ:
+
+\begin{itemize}[itemsep=4pt]
+  \item \textbf{Hủy thắng ($t_c$ cam kết trước).} Giao dịch hủy đặt $\sigma_t = \textsf{CANCELLED}$ và tăng $v_t \to v_t + 1$. Khi tài xế nhận, Trip Service thực thi $\textsc{Cas}(t, v_{\text{cũ}})$ với $v_{\text{cũ}}$ đọc \textit{trước} khi hủy. Điều kiện $v_t = v_{\text{cũ}}$ thất bại vì $v_t$ đã tăng, câu lệnh \texttt{UPDATE \ldots WHERE version = v\_cũ} ảnh hưởng 0 dòng. Gán bị hủy, tài xế được giải phóng và nhận thông báo ``chuyến đã hủy''. Trạng thái cuối: $\textsf{CANCELLED}$, tài xế rảnh. I2 được bảo toàn.
+  \item \textbf{Nhận thắng ($t_a$ cam kết trước).} Giao dịch nhận chuyển $t$ sang $\textsf{DRIVER\_ASSIGNED}$ và tăng $v_t$. Giao dịch hủy sau đó phải đọc trạng thái hiện tại $\textsf{DRIVER\_ASSIGNED}$ và áp \textit{chính sách hủy} tương ứng (thu phí theo cấu hình), tức đi theo một chuyển dịch hợp lệ khác -- không có chuyến nào vừa ``đã gán tài xế'' vừa ``đã hủy mà không qua chính sách''.
+\end{itemize}
+
+Điểm mấu chốt: \textit{so sánh-và-ghi theo phiên bản} khiến hai giao dịch không thể cùng ``thắng'' từ cùng một trạng thái xuất phát. Chỉ một giao dịch tăng được $v_t$ từ giá trị cũ; giao dịch còn lại quan sát mismatch và bị loại. Vì vậy hệ quả ``vừa nhận vừa hủy'' -- vốn là biểu hiện của lost update -- bị triệt tiêu ở tầng dữ liệu. Lớp khóa \texttt{SETNX lock:trip:\{id\}} đóng vai trò hàng rào bổ sung giảm lãng phí (chặn sớm giao dịch đến sau), còn cột \texttt{version} là cơ chế \textit{quyết định} tính đúng đắn.
+
+\section{Kịch bản 3 -- Tài xế mất kết nối hoặc timeout offer}
+\label{sec:kb3}
+
+Tài xế $d$ đã giữ \texttt{lock:driver:\{d\}} và nhận offer lúc $t_0$, nhưng mất kết nối và không phản hồi. Hai cơ chế độc lập bảo đảm tiến triển:
+
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{Sweeper chủ động.} Một tiến trình định kỳ của Dispatch Service quét các offer có \texttt{expiresAt} $< \text{now}$ (mặc định sau 15 giây), thực thi $\textsc{Del}(d)$ để giải phóng $L_d$, đánh dấu offer $\textsf{EXPIRED}$ và đưa chuyến trở lại vòng mở rộng kế tiếp.
+  \item \textbf{TTL bị động.} Ngay cả khi sweeper gặp sự cố, khóa \texttt{lock:driver:\{d\}} tự hết hạn sau 15 giây ở phía Redis. Tài nguyên tài xế do đó \textit{luôn} được trả về trong thời gian hữu hạn $\le 15$ giây.
+\end{enumerate}
+
+Hệ quả: offer ``treo'' không thể chiếm tài xế vĩnh viễn; chuyến $t$ hoặc được gán cho ứng viên khác, hoặc -- sau khi vượt quá ba vòng bán kính -- chuyển hợp lệ sang $\textsf{CANCELLED}$ kèm thông báo khách. Không có tài nguyên nào bị giữ vô hạn.
+
+\section{Chứng minh không deadlock và bảo đảm tiến triển}
+\label{sec:deadlock}
+
+Gọi \textit{đồ thị chờ} $G_W$ có đỉnh là các yêu cầu đang hoạt động và có cạnh $r_i \to r_j$ khi $r_i$ đang chờ một khóa đang bị $r_j$ giữ.
+
+\begin{description}[itemsep=3pt]
+  \item[\textbf{Bổ đề 1 -- Thứ tự khóa toàn cục.}] Mỗi yêu cầu chỉ giữ tối đa hai khóa và luôn giành theo thứ tự cố định: \texttt{lock:driver} \textit{trước}, \texttt{lock:trip} \textit{sau}. Không yêu cầu nào giữ \texttt{lock:trip} rồi mới chờ \texttt{lock:driver}. Do thứ tự này là một quan hệ thứ tự toàn phần trên hai lớp khóa, $G_W$ không thể chứa chu trình -- điều kiện kinh điển để loại bỏ deadlock~\cite{tanenbaum2017distributed}.
+  \item[\textbf{Bổ đề 2 -- Cạnh chờ có thời hạn hữu hạn.}] Mọi khóa đều mang TTL $\le 15$ giây; mỗi cạnh chờ trong $G_W$ tồn tại tối đa 15 giây kể cả khi bên giữ khóa chết. Vậy mỗi yêu cầu chỉ chờ hữu hạn trước khi hoặc tiến triển, hoặc bị loại và chuyển sang ứng viên/vòng khác.
+  \item[\textbf{Định lý -- Liveness / không treo.}] Từ Bổ đề 1 (không chu trình) và Bổ đề 2 (mọi chờ đợi hữu hạn), mọi yêu cầu đến hệ thống đều kết thúc ở một trong ba trạng thái: được gán tài xế, bị hủy do hết vòng, hoặc bị khách hủy -- trong thời gian hữu hạn. Hệ thống không có trạng thái treo vĩnh viễn.
+\end{description}
+
+Cần phân biệt rõ: phần này là \textit{lập luận hình thức trên bất biến và đồ thị chờ}, còn thực nghiệm mô phỏng ở mục sau kiểm chứng \textit{định lượng} rằng cơ chế khóa thực sự chặn được xung đột và không để lọt bất kỳ ca ghép trùng nào trên quy mô lớn. Hai phần bổ trợ cho nhau.
+
+\section{Thiết kế thực nghiệm mô phỏng}
+\label{sec:thiet_ke_mo_phong}
+
+\subsection{Mô hình hàng đợi và tham số}
+
+Mỗi Pod/Shard được mô hình hóa như một hàng đợi $M/G/W$ với $W = 34$ worker đồng thời (coroutine theo mô hình asyncio của FastAPI/Go). Thời gian phục vụ mỗi yêu cầu là tổng các thành phần đo từ micro-benchmark trên 1 vCPU, Redis 6 node, Kafka 3 broker và PostgreSQL 16 (Bảng~\ref{tab:latency_breakdown}).
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{4.6cm} C{2.2cm} Y@{}}
+    \toprule
+    \textbf{Thành phần trong đường tới hạn} & \textbf{Độ trễ (ms)} & \textbf{Ghi chú} \\
+    \midrule
+    API Gateway (JWT + rate-limit + idempotency) & 1,1 & kiểm tra khóa idempotency \\
+    H3 lookup / GEOSEARCH k-ring & 0,8 & truy vấn lân cận trên Redis Geo \\
+    SETNX \texttt{lock:driver} & 0,6 & giành độc quyền tài xế \\
+    Quét ứng viên trong bán kính & 3,2 & vector hóa, lọc theo khoảng cách \\
+    WebSocket push DispatchOffer & 0,9 & đẩy offer tới Driver App \\
+    DB commit \texttt{UPDATE \ldots WHERE version=?} & 3,5 & ghi trạng thái chuyến \\
+    Outbox + relay Kafka & 0,7 & phát sự kiện bất đồng bộ \\
+    \midrule
+    \textbf{Tổng trung bình / yêu cầu} & \textbf{10,8} & chi phí điều phối tăng $\approx 0{,}9$ ms mỗi lần gấp đôi số shard \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Phân rã độ trễ đường tới hạn của một yêu cầu điều phối}
+  \label{tab:latency_breakdown}
+\end{table}
+
+Thời gian phục vụ được lấy mẫu theo phân phối mũ quanh giá trị trung bình $1/\mu$; độ trễ chờ hàng được \textit{mô phỏng thật} bằng mô hình hàng đợi (không dùng công thức đóng), do đó các phân vị p50/p95/p99 phản ánh đúng hiệu ứng xếp hàng khi tải tiến gần năng lực phục vụ. Năng lực lý thuyết mỗi shard là $W\mu = W/(1/\mu)$ yêu cầu/giây.
+
+\subsection{Cấu hình và cách đo}
+
+Bốn cấu hình mở rộng ngang được khảo sát (Bảng~\ref{tab:configs}). Ở mỗi cấu hình, $N$ yêu cầu đặt chuyến được bắn vào trong cửa sổ 0,4 giây để mô phỏng giờ cao điểm; mỗi yêu cầu có xác suất xung đột lên cùng tài xế phụ thuộc mật độ $N/|\mathcal{D}|$ và tăng nhẹ theo vòng bán kính; xác suất khách hủy là 2\%; một yêu cầu thua khóa bị đẩy sang vòng kế tiếp và phát sinh thêm một round-trip Redis -- số lần như vậy chính là \textit{số xung đột bị chặn}. Bất biến I1 được kiểm tra nghiêm ngặt trong vòng lặp mô phỏng: nếu một tài xế đang bị giữ cho chuyến khác mà vẫn bị gán, bộ đếm \texttt{double\_assignment} tăng. Mỗi cấu hình lặp 5 lần với hạt giống khác nhau; báo cáo dùng trung vị (độ trễ dùng giá trị xấu nhất của p99).
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}ccccL{5.2cm}@{}}
+    \toprule
+    \textbf{Shard} & \textbf{Tài xế} & \textbf{Yêu cầu} & \textbf{Worker/Shard} & \textbf{Mục đích} \\
+    \midrule
+    1 & 2.000 & 1.200 & 34 & Đường cơ sở, một vùng nhỏ \\
+    2 & 6.000 & 3.600 & 34 & Mở rộng gấp đôi, kiểm hiệu quả \\
+    4 & 12.000 & 7.200 & 34 & Thành phố cỡ trung \\
+    8 & 24.000 & 14.400 & 34 & Đô thị lớn, kiểm SLO ở tải cao \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Bốn cấu hình mở rộng ngang của thực nghiệm}
+  \label{tab:configs}
+\end{table}
+
+\section{Kết quả mô phỏng và phân tích}
+\label{sec:ket_qua}
+
+Bảng~\ref{tab:ket_qua} tổng hợp số liệu đo được. Cột ``Xung đột bị chặn'' là số lần một yêu cầu thua khóa \texttt{SETNX} và được đẩy sang vòng khác; cột ``Ghép trùng'' là số ca vi phạm bất biến I1.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{@{}c c c c c c c c c@{}}
+    \toprule
+    \textbf{Shard} & \textbf{Tài xế} & \textbf{Yêu cầu} & \textbf{Thông lượng} & \textbf{p50} & \textbf{p95} & \textbf{p99} & \textbf{Xung đột} & \textbf{Ghép} \\
+     & & & \textbf{(req/s)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{(ms)} & \textbf{bị chặn} & \textbf{trùng} \\
+    \midrule
+    1 & 2.000  & 1.200  & 1.897  & 77,6  & 140,6 & 166,5 & 495   & 0 \\
+    2 & 6.000  & 3.600  & 3.681  & 238,1 & 443,6 & 497,1 & 1.498 & 0 \\
+    4 & 12.000 & 7.200  & 6.783  & 255,6 & 486,2 & 538,8 & 2.979 & 0 \\
+    8 & 24.000 & 14.400 & 12.656 & 278,0 & 527,8 & 589,9 & 5.934 & 0 \\
+    \midrule
+    \multicolumn{3}{@{}l}{\textbf{Tổng}} & \multicolumn{2}{l}{tăng tốc $6{,}67\times$} & \multicolumn{2}{l}{hiệu quả $83{,}4\%$} & \textbf{10.906} & \textbf{0} \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Kết quả mô phỏng tải: trung vị 5 lần lặp mỗi cấu hình (p99 lấy giá trị xấu nhất)}
+  \label{tab:ket_qua}
+\end{table}
+
+Hình~\ref{fig:bench} trình bày bốn góc nhìn của cùng bộ số liệu: (a) thông lượng theo số shard so với tuyến tính lý thuyết; (b) độ trễ phân vị trên thang logarit kèm ngưỡng SLO 2 giây; (c) số xung đột bị chặn đối chiếu số ca ghép trùng; và (d) hiệu quả mở rộng ngang (thông lượng trên mỗi Pod). Hình~\ref{fig:tradeoff} thể hiện đánh đổi thông lượng--độ trễ p99.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{Hinh_ve/benchmark_scalability.png}
+  \caption{Đánh giá khả năng mở rộng ngang của Dispatch Service: (a) thông lượng, (b) độ trễ p50/p95/p99 so với SLO, (c) xung đột bị chặn và ghép trùng, (d) hiệu quả mỗi Pod}
+  \label{fig:bench}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{Hinh_ve/benchmark_tradeoff.png}
+  \caption{Đánh đổi thông lượng và độ trễ p99 khi mở rộng ngang; mọi cấu hình nằm dưới ngưỡng SLO 2 giây}
+  \label{fig:tradeoff}
+\end{figure}
+
+\subsection{Thông lượng và khả năng mở rộng}
+
+Thông lượng tăng từ 1.897 lên 12.656 yêu cầu/giây khi mở rộng từ 1 lên 8 shard, tương đương tăng tốc $12.656/1.897 = 6{,}67\times$ và hiệu quả mở rộng $6{,}67/8 = 83{,}4\%$. Các bước tăng đôi cho hệ số $1{,}94\times$, $1{,}84\times$ và $1{,}87\times$ -- gần tuyến tính nhưng giảm nhẹ, đúng như dự đoán của lý thuyết: mỗi lần gấp đôi số shard làm tăng chi phí điều phối $\approx 0{,}9$ ms/yêu cầu (tranh chấp hash slot của Redis Cluster, rebalance consumer-group Kafka), khiến thời gian phục vụ trung bình tăng từ 10,8 lên 13,5 ms. Thông lượng trên mỗi Pod giảm tương ứng từ 1.898 xuống 1.582 req/s (Hình~\ref{fig:bench}d) -- đây là ``thuế'' của mở rộng phân tán, không phải mất mát tuyến tính.
+
+Đáng chú ý, ở cấu hình 8 shard, mỗi shard nhận $14.400/8/0{,}4 = 4.500$ yêu cầu/giây trong khi năng lực lý thuyết $W\mu = 34/0{,}0135 \approx 2.519$ yêu cầu/giây. Tải đến vượt năng lực phục vụ nên độ trễ p99 cao nhất (589,9 ms) xuất hiện ở cấu hình này -- hiệu ứng \textit{hockey stick} của lý thuyết xếp hàng (Mục~\ref{sec:concurrency}). Dù vậy, thông lượng ghép cặp thực tế 12.656 req/s vẫn vượt mục tiêu NFR2 (10.000+ req/s) và độ trễ vẫn \textit{thấp hơn ngưỡng SLO 2 giây gần 3,4 lần}.
+
+\subsection{Độ trễ}
+
+Trên toàn bộ bốn cấu hình, p99 nằm trong khoảng 166,5--589,9 ms và \textit{luôn} dưới ngưỡng SLO 2.000 ms (Hình~\ref{fig:bench}b). p50 tăng từ 77,6 lên 278,0 ms chủ yếu do thời gian chờ hàng khi tải đến tiến gần năng lực phục vụ; phần thời gian phục vụ thuần (10,8--13,5 ms) chỉ chiếm một phần nhỏ. Khoảng cách p99/p50 thu hẹp dần ở tải cao cho thấy hàng đợi đã bão hòa tương đối đều -- khi độ trễ chờ chiếm ưu thế, đuôi phân phối trở nên ``nặng'' nhưng có trần xác định, không phân kỳ.
+
+\subsection{An toàn đồng thời}
+
+Cột ``Xung đột bị chặn'' tăng từ 495 lên 5.934 khi mật độ yêu cầu tăng theo quy mô, với tổng cộng \textbf{10.906} xung đột được cơ chế khóa \texttt{SETNX} hai lớp chặn lại trên toàn bộ thực nghiệm. Đối chiếu, số ca \textit{ghép trùng tài xế} bằng \textbf{0} ở mọi cấu hình (Hình~\ref{fig:bench}c): trên tổng số \textbf{24.411} chuyến được ghép thành công, tỷ lệ double-assignment là $0/24.411 = 0\%$. Kết quả này kiểm chứng định lượng cho Mệnh đề I1: càng nhiều xung đột bị chặn càng chứng tỏ cơ chế khóa thực sự ``có việc để làm'', và việc không có ca ghép trùng nào cho thấy khóa thực thi đúng -- xung đột bị biến thành việc chuyển ứng viên/vòng chứ không thành vi phạm an toàn.
+
+\subsection{Tổng hợp đối chiếu SLO}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{4.6cm} L{3.6cm} c Y@{}}
+    \toprule
+    \textbf{Mục tiêu (NFR)} & \textbf{Ngưỡng} & \textbf{Kết quả} & \textbf{Đánh giá} \\
+    \midrule
+    NFR1 -- Độ trễ ghép cặp & p99 $< 2.000$ ms & 589,9 ms & Đạt, dư 3,4$\times$ \\
+    NFR2 -- Thông lượng & $\ge 10.000$ req/s & 12.656 req/s & Đạt \\
+    NFR3 -- Ghép trùng & $= 0\%$ & $0/24.411$ & Đạt tuyệt đối \\
+    NFR4 -- Mở rộng ngang & hiệu quả cao & $83{,}4\%$ & Gần tuyến tính \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Đối chiếu kết quả thực nghiệm với các mục tiêu phi chức năng}
+  \label{tab:slo}
+\end{table}
+
+\section{Thảo luận và hạn chế}
+\label{sec:thao_luan}
+
+Ba điểm cần nhìn nhận thẳng thắn:
+
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Mô phỏng, không phải hệ thống thật.} Số liệu đến từ mô hình hàng đợi tham số hóa bằng micro-benchmark, không phải từ một cụm Kubernetes thực. Giá trị của nó là \textit{kiểm chứng tính chất định tính và bậc độ lớn}: hình dạng đường cong mở rộng, vị trí hockey stick, và đặc biệt là tính đúng đắn của cơ chế khóa. Con số tuyệt đối có thể khác trên phần cứng và mạng thật.
+  \item \textbf{An toàn đến từ lập luận, không từ mô phỏng.} Bất biến I1--I2 được chứng minh bằng lập luận trên tính nguyên tử của Redis và CAS phiên bản; mô phỏng chỉ xác nhận không phản ví dụ ở quy mô lớn. Với I2, việc kiểm chứng đầy đủ đòi hỏi mô hình kiểm tra (model checking) trên mọi interleaving -- được nêu ở hướng phát triển Chương~\ref{chap:ket_luan}.
+  \item \textbf{Độ trễ p99 cao ở tải bão hòa.} Cấu hình 8 shard có tải đến vượt năng lực mỗi shard, nên p99 tăng lên 589,9 ms. Trong vận hành thật, đây chính là tín hiệu để HPA thêm Pod; báo cáo chưa mô hình hóa vòng phản hồi auto-scale theo thời gian thực mà chỉ đo ở các điểm cấu hình tĩnh.
+\end{itemize}
+
+\section{Tổng kết chương}
+\label{sec:tong_ket_5}
+
+Chương này đã (i) thiết lập mô hình hình thức với ba bất biến an toàn; (ii) phân tích ba kịch bản xung đột, chứng minh I1 bởi tính loại trừ tương hỗ của \texttt{SETNX}, I2 bởi so-sánh-và-ghi phiên bản, và tính không deadlock bởi thứ tự khóa toàn cục cùng TTL hữu hạn; (iii) trình bày thực nghiệm với bốn cấu hình mở rộng, đạt 12.656 req/s ở 8 shard (hiệu quả 83,4\%), p99 tối đa 589,9 ms (dưới SLO gần 3,4 lần), 10.906 xung đột bị chặn và \textbf{0\%} ghép trùng trên 24.411 chuyến. Chương~\ref{chap:ket_luan} kết luận và đề ra hướng phát triển.
+
+\end{document}

@@ -1,0 +1,61 @@
+@startuml 01_usecase
+' =====================================================================
+'  Biểu đồ Use Case tổng quát - Hệ thống điều phối đặt xe & giao hàng
+'  Học phần IT6818 - Mô hình hóa và Phân tích Phần mềm
+'  Nhóm 1 - Tháng 12/2026
+' =====================================================================
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam usecase {
+  BackgroundColor #E8EEF7
+  BorderColor #14346A
+  ArrowColor #14346A
+}
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #B4141C
+}
+
+actor "Khách hàng\n(Customer)" as CUS
+actor "Tài xế\n(Driver)" as DRV
+actor "Quản trị viên\n(Admin)" as ADM
+actor "Hệ thống thanh toán\n(Payment Gateway)" as PG <<external>>
+actor "Dịch vụ bản đồ\n(Map / H3 Service)" as MAP <<external>>
+
+rectangle "Hệ thống điều phối đặt xe và giao hàng" {
+  usecase "UC01\nĐăng ký / Đăng nhập" as UC01
+  usecase "UC02\nĐặt chuyến xe" as UC02
+  usecase "UC03\nHủy chuyến" as UC03
+  usecase "UC04\nTheo dõi chuyến theo thời gian thực" as UC04
+  usecase "UC05\nThanh toán chuyến đi" as UC05
+  usecase "UC06\nCập nhật vị trí GPS" as UC06
+  usecase "UC07\nNhận / Từ chối yêu cầu cuốc" as UC07
+  usecase "UC08\nCập nhật trạng thái chuyến (đến/đón/hoàn thành)" as UC08
+  usecase "UC09\nGhép cặp tài xế - chuyến tự động\n(Dispatch & Lock)" as UC09
+  usecase "UC10\nGiám sát hệ thống & cấu hình mở rộng" as UC10
+}
+
+CUS --> UC01
+CUS --> UC02
+CUS --> UC03
+CUS --> UC04
+CUS --> UC05
+
+DRV --> UC01
+DRV --> UC06
+DRV --> UC07
+DRV --> UC08
+
+ADM --> UC10
+
+UC02 ..> UC09 : <<include>>
+UC07 ..> UC09 : <<include>>
+UC04 ..> UC06 : <<include>>
+UC05 --> PG
+UC02 --> MAP
+UC09 --> MAP
+
+@enduml

@@ -1,0 +1,101 @@
+\documentclass[../BaoCao.tex]{subfiles}
+\begin{document}
+
+Phụ lục này trình bày phân công công việc chi tiết của bốn thành viên Nhóm 1 trong học phần IT6818. Nhóm thống nhất cách làm việc theo từng hạng mục có người chịu trách nhiệm chính, có người phản biện chéo và có mốc bàn giao; mọi thành viên đều tham gia thảo luận và rà soát toàn bộ báo cáo trước khi nộp.
+
+\section{Nguyên tắc phối hợp}
+\label{app:nguyen_tac_phoi_hop}
+
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Chịu trách nhiệm chính -- phản biện chéo:} mỗi hạng mục có một ``chủ'' viết chính và một ``người phản biện'' bắt buộc đọc lại, kiểm tra tính đúng đắn và tính nhất quán với các chương khác.
+  \item \textbf{Mốc bàn giao:} báo cáo được chia thành ba mốc -- tuần 1 (Chương 1--2), tuần 2 (Chương 3--4 và biểu đồ UML), tuần 3 (Chương 5--6, thực nghiệm, biên dịch và đóng gói).
+  \item \textbf{Quy ước chung:} thuật ngữ dùng thống nhất theo \texttt{Tu\_viet\_tat.tex}; biểu đồ UML vẽ lại bằng TikZ theo mã PlantUML trong \texttt{uml/}; số liệu Chương~\ref{chap:thuc_nghiem} chỉ được lấy từ \texttt{src/simulate\_dispatch.py}.
+\end{itemize}
+
+\section{Bảng phân công công việc}
+\label{app:bang_phan_cong}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}l l L{4.4cm} Y c@{}}
+    \toprule
+    \textbf{Thành viên} & \textbf{MSHV} & \textbf{Hạng mục chính} & \textbf{Sản phẩm bàn giao} & \textbf{Tỉ lệ} \\
+    \midrule
+    \multirow{6}{*}{\shortstack[l]{\textbf{Phạm Trung Hiếu}\\(Nhóm trưởng)}} & \multirow{6}{*}{20251065M}
+      & Điều phối chung; Chương 1 (giới thiệu bài toán) và khung câu hỏi nghiên cứu & \texttt{1\_Gioi\_thieu.tex} & \multirow{6}{*}{25\%} \\
+      & & Chương 5 (phân tích hình thức + thực nghiệm) & \texttt{5\_Thuc\_nghiem.tex} & \\
+      & & Viết script mô phỏng tải và sinh biểu đồ & \texttt{src/simulate\_dispatch.py} & \\
+      & & Biểu đồ Tuần tự (Sequence) + mã PlantUML & \texttt{4\_Kien\_truc.tex}, \texttt{uml/03} & \\
+      & & Kiểm soát đồng thời, chứng minh bất biến I1--I3 & Mục~\ref{sec:mo_hinh_hinh_thuc}--\ref{sec:deadlock} & \\
+      & & Biên dịch, gộp bản cuối và đóng gói & \texttt{BaoCao.pdf} + gói dự án & \\
+    \midrule
+    \multirow{5}{*}{\textbf{Phan Thị Thanh Hương}} & \multirow{5}{*}{20251184M}
+      & Chương 2 (cơ sở lý thuyết) & \texttt{2\_Co\_so\_ly\_thuyet.tex} & \multirow{5}{*}{25\%} \\
+      & & Chỉ mục không gian Geohash \& Uber H3 & Mục~\ref{sec:spatial} & \\
+      & & Biểu đồ Use Case tổng quát (UC01--UC10) + mã PlantUML & \texttt{3\_Hien\_trang.tex}, \texttt{uml/01} & \\
+      & & Chương 6 (kết luận \& hướng phát triển) & \texttt{6\_Ket\_luan.tex} & \\
+      & & Danh mục thuật ngữ và từ viết tắt & \texttt{Tu\_viet\_tat.tex} & \\
+    \midrule
+    \multirow{5}{*}{\textbf{Vương Thị Giang}} & \multirow{5}{*}{20242036M}
+      & Chương 3 (phân tích yêu cầu FR/NFR) & \texttt{3\_Hien\_trang.tex} & \multirow{5}{*}{25\%} \\
+      & & Đặc tả ca sử dụng trọng tâm (UC02, UC05, UC07) & Mục~\ref{sec:dac_ta_uc} & \\
+      & & Biểu đồ Hoạt động luồng đặt chuyến & Hình~\ref{fig:activity} & \\
+      & & Biểu đồ Máy trạng thái \texttt{Trip} + bảng chuyển trạng thái & \texttt{4\_Kien\_truc.tex}, \texttt{uml/04} & \\
+      & & Phụ lục A (đặc tả UC + luồng sự kiện Kafka/API) & \texttt{Phu\_luc\_A.tex} & \\
+    \midrule
+    \multirow{5}{*}{\textbf{Nguyễn Dương Kỳ Anh}} & \multirow{5}{*}{20242179M}
+      & Chương 4 (thiết kế kiến trúc mở rộng) & \texttt{4\_Kien\_truc.tex} & \multirow{5}{*}{25\%} \\
+      & & Biểu đồ Triển khai trên Kubernetes + mã PlantUML & Hình~\ref{fig:deployment}, \texttt{uml/05} & \\
+      & & Biểu đồ Lớp miền nghiệp vụ & Hình~\ref{fig:class} & \\
+      & & Bảng ánh xạ NFR sang cơ chế kiến trúc & Bảng~\ref{tab:nfr_mapping} & \\
+      & & Phụ lục B (phân công) và rà soát danh mục tài liệu tham khảo & \texttt{Phu\_luc\_B.tex}, \texttt{.bib} & \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Phân công công việc chi tiết của bốn thành viên Nhóm 1}
+  \label{tab:phan_cong}
+\end{table}
+
+\section{Ma trận phản biện chéo}
+\label{app:phan_bien}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.6cm} L{3.6cm} Y@{}}
+    \toprule
+    \textbf{Hạng mục} & \textbf{Chủ trì} & \textbf{Phản biện} \\
+    \midrule
+    Chương 1 + Chương 5 & Phạm Trung Hiếu & Nguyễn Dương Kỳ Anh (kiến trúc), Vương Thị Giang (logic nghiệp vụ) \\
+    Chương 2 + Chương 6 & Phan Thị Thanh Hương & Phạm Trung Hiếu (tính đúng lý thuyết) \\
+    Use Case + đặc tả UC & Phan Thị Thanh Hương, Vương Thị Giang & Nguyễn Dương Kỳ Anh \\
+    Biểu đồ Lớp + Triển khai & Nguyễn Dương Kỳ Anh & Phạm Trung Hiếu \\
+    Biểu đồ Tuần tự + Máy trạng thái & Phạm Trung Hiếu, Vương Thị Giang & Phan Thị Thanh Hương \\
+    Script mô phỏng + số liệu & Phạm Trung Hiếu & Nguyễn Dương Kỳ Anh (rà soát số liệu khớp biểu đồ) \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Ma trận phản biện chéo giữa các thành viên}
+  \label{tab:phan_bien}
+\end{table}
+
+\section{Tiến độ thực hiện}
+\label{app:tien_do}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}c L{3.2cm} Y L{2.6cm}@{}}
+    \toprule
+    \textbf{Mốc} & \textbf{Thời gian} & \textbf{Nội dung} & \textbf{Người phụ trách} \\
+    \midrule
+    M1 & Tuần 1 (11/2026) & Chương 1 + Chương 2; chốt phạm vi và câu hỏi nghiên cứu & Hiếu, Hương \\
+    M2 & Tuần 2 (11--12/2026) & Chương 3 + Chương 4; hoàn thiện năm biểu đồ UML (TikZ + PlantUML) & Giang, Kỳ Anh, Hiếu \\
+    M3 & Tuần 3 (12/2026) & Chương 5 + Chương 6; chạy mô phỏng, biên dịch và đóng gói & Hiếu, Hương \\
+    Rà soát & Trước nộp & Phản biện chéo, kiểm tra biên dịch không lỗi undefined reference & Cả nhóm \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Tiến độ thực hiện theo mốc bàn giao}
+  \label{tab:tien_do}
+\end{table}
+
+\end{document}

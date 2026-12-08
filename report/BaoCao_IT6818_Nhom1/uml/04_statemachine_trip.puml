@@ -1,0 +1,39 @@
+@startuml 04_statemachine_trip
+' =====================================================================
+'  Biểu đồ Máy trạng thái - Vòng đời Trip
+'  Học phần IT6818 - Nhóm 1 - Tháng 12/2026
+' =====================================================================
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam state {
+  BackgroundColor #F7F8FA
+  BorderColor #14346A
+  ArrowColor #14346A
+}
+
+[*] --> CREATED : createTrip()
+CREATED --> MATCHING : TripCreatedEvent\n[đã ghi outbox]
+MATCHING --> MATCHING : offerTimeout /\n tăng vòng bán kính
+MATCHING --> DRIVER_ASSIGNED : driverAccepted\n[SETNX lock:trip OK\n&& version khớp]
+MATCHING --> CANCELLED : customerCancel /\n giải phóng lock:driver
+DRIVER_ASSIGNED --> ARRIVED_PICKUP : driverArrived\n[gps trong bán kính 100m]
+DRIVER_ASSIGNED --> CANCELLED : customerCancel /\n hoàn phí theo chính sách
+ARRIVED_PICKUP --> IN_PROGRESS : startTrip /\n ghi thời điểm khởi hành
+ARRIVED_PICKUP --> CANCELLED : noShow /\n tính phí chờ
+IN_PROGRESS --> COMPLETED : endTrip /\n tính cước, phát TripCompletedEvent
+IN_PROGRESS --> CANCELLED : adminCancel /\n xử lý sự cố
+COMPLETED --> [*]
+CANCELLED --> [*]
+
+note right of MATCHING
+  Guard: chỉ chấp nhận offer còn hạn
+  (expiresAt > now) và Trip.version
+  chưa bị thay đổi bởi cancel.
+end note
+
+note right of DRIVER_ASSIGNED
+  double-assignment bị chặn bởi
+  2 lớp khóa: SETNX driver + trip.
+end note
+
+@enduml

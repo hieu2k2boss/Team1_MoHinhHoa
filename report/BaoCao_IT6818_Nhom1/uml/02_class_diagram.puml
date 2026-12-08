@@ -1,0 +1,144 @@
+@startuml 02_class_diagram
+' =====================================================================
+'  Biểu đồ Lớp miền nghiệp vụ - Hệ thống điều phối đặt xe & giao hàng
+'  Học phần IT6818 - Nhóm 1 - Tháng 12/2026
+' =====================================================================
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam class {
+  BackgroundColor #F7F8FA
+  BorderColor #14346A
+  ArrowColor #14346A
+  HeaderBackgroundColor #E8EEF7
+}
+
+enum TripStatus <<enumeration>> {
+  CREATED
+  MATCHING
+  DRIVER_ASSIGNED
+  ARRIVED_PICKUP
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum OfferStatus <<enumeration>> {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum PaymentStatus <<enumeration>> {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  REFUNDED
+  FAILED
+}
+
+abstract class BaseEntity {
+  # id : UUID
+  # version : int
+  # createdAt : Instant
+  # updatedAt : Instant
+  + optimisticUpdate() : boolean
+}
+
+class Customer {
+  - fullName : String
+  - phone : String
+  - email : String
+  - rating : float
+  + requestTrip(pickup, dropoff) : Trip
+  + cancelTrip(tripId) : boolean
+}
+
+class Driver {
+  - fullName : String
+  - phone : String
+  - h3Cell : String
+  - lat : double
+  - lng : double
+  - status : DriverStatus
+  - rating : float
+  + updateLocation(lat, lng)
+  + acceptOffer(offerId) : boolean
+  + rejectOffer(offerId)
+}
+
+class Trip {
+  - pickupLat : double
+  - pickupLng : double
+  - dropoffLat : double
+  - dropoffLng : double
+  - status : TripStatus
+  - cityId : int
+  - fare : BigDecimal
+  - idempotencyKey : String
+  + transition(event) : boolean
+  + assignDriver(driver) : boolean
+  + cancel(reason)
+}
+
+class DispatchOffer {
+  - offerRound : int
+  - radiusKm : double
+  - expiresAt : Instant
+  - status : OfferStatus
+  - lockKey : String
+  + isExpired() : boolean
+  + accept() : boolean
+  + reject()
+}
+
+class PaymentTransaction {
+  - amount : BigDecimal
+  - currency : String
+  - idempotencyKey : String
+  - status : PaymentStatus
+  - gatewayRef : String
+  + authorize() : boolean
+  + capture() : boolean
+  + refund() : boolean
+}
+
+class LocationPing {
+  - h3Cell : String
+  - lat : double
+  - lng : double
+  - ts : Instant
+  + toGeoHash() : String
+}
+
+class DriverStatus <<enumeration>> {
+  OFFLINE
+  AVAILABLE
+  ON_TRIP
+  SUSPENDED
+}
+
+Customer "1" -- "0..*" Trip : đặt >
+Trip "1" -- "0..*" DispatchOffer : sinh ra >
+Driver "1" -- "0..*" DispatchOffer : nhận >
+Trip "1" -- "0..1" PaymentTransaction : thanh toán >
+Driver "1" -- "0..*" LocationPing : phát >
+Trip --> TripStatus
+Trip --> Driver
+DispatchOffer --> OfferStatus
+PaymentTransaction --> PaymentStatus
+Driver --> DriverStatus
+Customer --|> BaseEntity
+Driver --|> BaseEntity
+Trip --|> BaseEntity
+DispatchOffer --|> BaseEntity
+PaymentTransaction --|> BaseEntity
+
+note right of Trip::version
+  Optimistic Locking:
+  UPDATE trip SET ..., version = version + 1
+  WHERE id = ? AND version = ?
+  Kết hợp SETNX lock:trip:{id}
+end note
+
+@enduml

@@ -1,0 +1,88 @@
+@startuml 05_deployment_scale
+' =====================================================================
+'  Biểu đồ Triển khai - Kiến trúc mở rộng ngang trên Kubernetes
+'  Học phần IT6818 - Nhóm 1 - Tháng 12/2026
+' =====================================================================
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam node {
+  BackgroundColor #F7F8FA
+  BorderColor #14346A
+}
+skinparam component {
+  BackgroundColor #E8EEF7
+  BorderColor #14346A
+  ArrowColor #14346A
+}
+skinparam database {
+  BackgroundColor #FFF6E8
+  BorderColor #C77700
+}
+
+actor "Khách hàng / Tài xế\n(Mobile App)" as MOBILE
+
+node "Kubernetes Cluster (Region: HN)" {
+
+  node "Ingress Namespace" {
+    component "Cloud Load Balancer" as LB
+    component "API Gateway Cluster\n(JWT, RateLimit, Idempotency)" as APIGW
+    component "WebSocket Gateway Cluster\n(stateful, sticky session)" as WSGW
+  }
+
+  node "Compute Namespace (HPA)" {
+    component "Trip Service\nreplicas: 2..10" as TRIPSVC
+    component "Dispatch Service\nreplicas: 2..16 (by H3 shard)" as DISPSVC
+    component "Location Ingestion\nService replicas: 2..12" as LOCSVC
+    component "Payment Service\nreplicas: 1..4" as PAYSVC
+  }
+
+  node "Messaging Namespace" {
+    component "Apache Kafka\n(3 brokers, partitions by region_id)" as KAFKA
+  }
+
+  node "Cache Namespace" {
+    database "Redis Cluster\n(6 nodes, 3 masters)\nGeo/H3 Index + SETNX locks" as REDIS
+  }
+}
+
+node "Data Tier" {
+  database "PostgreSQL Sharded\n(shard by city_id, 4 shards)\nTrip / Payment / Outbox" as PGSHARD
+  database "ScyllaDB / Time-Series DB\n(lịch sử GPS, TTL 90 ngày)" as TSDB
+}
+
+node "External" {
+  component "Payment Gateway" as PGW
+  component "Map / H3 Tile Service" as MAPSVC
+  component "HPA Metrics (Prometheus)" as PROM
+}
+
+MOBILE --> LB : HTTPS / WSS
+LB --> APIGW
+LB --> WSGW
+APIGW --> TRIPSVC
+APIGW --> PAYSVC
+WSGW --> DISPSVC
+WSGW --> LOCSVC
+TRIPSVC --> PGSHARD
+TRIPSVC --> KAFKA : Outbox relay
+KAFKA --> DISPSVC
+KAFKA --> PAYSVC
+KAFKA --> TSDB : async sink
+LOCSVC --> KAFKA : GPS stream
+LOCSVC --> REDIS : Geo/H3 upsert
+DISPSVC --> REDIS : GEOSEARCH + SETNX
+DISPSVC --> PGSHARD : trip version update
+PAYSVC --> PGW : charge / refund
+DISPSVC --> MAPSVC
+PROM --> TRIPSVC
+PROM --> DISPSVC
+PROM --> LOCSVC
+
+note bottom of DISPSVC
+  HPA scale theo:
+  - Kafka consumer lag
+  - CPU / request rate
+  - số H3 cell hoạt động
+end note
+
+@enduml

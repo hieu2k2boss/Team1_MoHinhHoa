@@ -1,0 +1,71 @@
+\documentclass[../BaoCao.tex]{subfiles}
+\begin{document}
+
+\section{Bối cảnh và động cơ}
+\label{sec:boi_canh}
+
+Các nền tảng đặt xe công nghệ và giao hàng tức thời đã trở thành hạ tầng giao thông -- thương mại quen thuộc của đô thị lớn. Điều làm nên khác biệt của chúng không nằm ở giao diện người dùng mà nằm ở \textit{bộ điều phối} (dispatch): một hệ thống phần mềm có nhiệm vụ nhận yêu cầu đặt chuyến, tìm tài xế phù hợp nhất tại đúng thời điểm, giữ chỗ tài xế trong khi chờ phản hồi, ghi nhận vòng đời chuyến đi và đối soát thanh toán -- tất cả trong khung thời gian tính bằng giây.
+
+Hai đặc trưng định lượng quyết định bài toán kỹ thuật~\cite{uber2017realtime,kleppmann2017designing}:
+
+\begin{itemize}
+  \item \textbf{Tần suất cập nhật vị trí lớn.} Mỗi tài xế gửi tọa độ GPS mỗi 3--5 giây. Với vài chục nghìn tài xế hoạt động đồng thời tại một đô thị, lưu lượng này tương đương hàng nghìn đến hàng chục nghìn bản ghi mỗi giây, liên tục, kể cả khi không có chuyến nào phát sinh. Đây là \textit{luồng dữ liệu nóng} (hot path) và không thể xử lý bằng việc ghi đồng bộ vào cơ sở dữ liệu quan hệ truyền thống.
+  \item \textbf{Ràng buộc thời gian ghép cặp khắt khe.} Yêu cầu đặt chuyến phải được ghép với tài xế trong 1--2 giây thì ứng dụng mới giữ được trải nghiệm người dùng. Trong khoảng thời gian này hệ thống phải truy vấn không gian, chọn ứng viên, giành độc quyền tài xế, đẩy thông báo và chờ phản hồi -- với rủi ro tranh chấp giữa nhiều yêu cầu cùng nhắm một tài xế.
+\end{itemize}
+
+Ba thách thức cốt lõi nảy sinh từ hai đặc trưng trên được mô hình hóa trong báo cáo này:
+
+\begin{enumerate}
+  \item \textbf{Xung đột đồng thời (race condition).} Hai yêu cầu đặt chuyến cùng khóa một tài xế gần nhất, hoặc khách hàng bấm hủy chuyến đúng thời điểm tài xế chấp nhận cuốc xe. Nếu không kiểm soát chặt, hệ thống có thể gán một tài xế cho hai chuyến, hoặc ghi nhận một chuyến vừa ``đã nhận'' vừa ``đã hủy''.
+  \item \textbf{Nghẽn cổ chai I/O khi cập nhật tọa độ liên tục.} Ghi trực tiếp luồng GPS vào cơ sở dữ liệu quan hệ sẽ tạo ra hàng nghìn giao dịch ghi mỗi giây và làm cạn kiệt connection pool vào giờ cao điểm, kéo theo độ trễ của cả luồng giao dịch.
+  \item \textbf{Khả năng mở rộng ngang (horizontal scalability).} Hệ thống phải tự động mở rộng theo từng vùng địa lý (geo-sharding) mà không làm sai lệch trạng thái chuyến đi, không phát sinh ghép trùng tài xế (double-assignment) và không tạo ra điểm nghẽn tập trung khi lưu lượng tăng.
+\end{enumerate}
+
+\section{Phát biểu bài toán và câu hỏi nghiên cứu}
+\label{sec:van_de}
+
+Bài toán đặt ra là: \textit{thiết kế và mô hình hóa một hệ thống điều phối đặt xe và giao hàng thời gian thực, tách biệt luồng dữ liệu nóng (GPS) khỏi luồng giao dịch (chuyến đi, thanh toán), kiểm soát được xung đột đồng thời, và mở rộng ngang theo vùng địa lý mà vẫn bảo toàn tính đúng đắn của trạng thái chuyến}.
+
+Câu hỏi nghiên cứu được cụ thể hóa thành bốn câu:
+
+\begin{itemize}
+  \item \textbf{RQ1 -- Mô hình hóa:} Những ca sử dụng, luồng hoạt động, thực thể miền và trạng thái nào đủ để mô tả trung thực nghiệp vụ điều phối, và chúng liên hệ với nhau ra sao?
+  \item \textbf{RQ2 -- Kiến trúc:} Kiến trúc microservices hướng sự kiện nào cho phép tách luồng nóng khỏi luồng giao dịch, đồng thời mở rộng ngang theo vùng địa lý?
+  \item \textbf{RQ3 -- An toàn đồng thời:} Cơ chế khóa nào triệt tiêu được race condition và double-assignment, và làm sao chứng minh tính an toàn (safety) cùng tính không deadlock (liveness)?
+  \item \textbf{RQ4 -- Khả năng mở rộng:} Khi mở rộng ngang, thông lượng, độ trễ và số xung đột bị chặn biến thiên như thế nào, và hệ thống có giữ được mục tiêu chất lượng dịch vụ (SLO) không?
+\end{itemize}
+
+\section{Mục tiêu và phạm vi}
+\label{sec:muc_tieu}
+
+\textbf{Mục tiêu} của đề tài gồm:
+
+\begin{enumerate}
+  \item Phân tích yêu cầu và mô hình hóa nghiệp vụ bằng biểu đồ Use Case, biểu đồ Hoạt động và biểu đồ Lớp miền nghiệp vụ theo chuẩn UML 2.5~\cite{omg2017uml}.
+  \item Thiết kế kiến trúc microservices hướng sự kiện, tách \textit{luồng dữ liệu nóng} (Location Ingestion $\rightarrow$ Kafka $\rightarrow$ Redis Geo/H3 $\rightarrow$ Time-Series DB) khỏi \textit{luồng giao dịch -- điều phối} (Trip Service $\rightarrow$ Dispatch Service $\rightarrow$ Payment Service).
+  \item Mô hình hóa chi tiết hành vi: biểu đồ Triển khai trên Kubernetes, biểu đồ Tuần tự luồng điều phối với khóa phân tán và biểu đồ Máy trạng thái vòng đời chuyến.
+  \item Phân tích hình thức ba kịch bản xung đột để chứng minh tính an toàn và không deadlock.
+  \item Thực nghiệm mô phỏng tải với bốn cấu hình mở rộng ngang, đo thông lượng, độ trễ phân vị và số xung đột bị chặn.
+\end{enumerate}
+
+\textbf{Phạm vi:} Hệ thống tập trung vào bài toán điều phối ghép cặp cung--cầu, vòng đời chuyến đi, kiểm soát đồng thời và thanh toán idempotent. Báo cáo không đi sâu vào giao diện người dùng, thuật toán định tuyến đường đi, giá cước động (surge pricing) hay module chống gian lận; các phần này được đề cập ở mức giao diện tích hợp.
+
+\section{Phương pháp thực hiện}
+\label{sec:phuong_phap}
+
+Nhóm thực hiện theo quy trình phân tích -- thiết kế -- mô hình hóa -- kiểm chứng:
+
+\begin{enumerate}
+  \item \textbf{Khảo sát lý thuyết} (Chương~\ref{chap:co_so_ly_thuyet}): mô hình hóa hướng đối tượng với UML 2.5; chỉ mục không gian Geohash và Uber H3; các cơ chế kiểm soát đồng thời phân tán.
+  \item \textbf{Phân tích và mô hình hóa nghiệp vụ} (Chương~\ref{chap:phan_tich}): xây dựng biểu đồ Use Case tổng quát, đặc tả ca sử dụng trọng tâm, biểu đồ Hoạt động và biểu đồ Lớp miền.
+  \item \textbf{Thiết kế kiến trúc và hành vi} (Chương~\ref{chap:kien_truc}): biểu đồ Triển khai, biểu đồ Tuần tự và biểu đồ Máy trạng thái.
+  \item \textbf{Phân tích hình thức và thực nghiệm} (Chương~\ref{chap:thuc_nghiem}): lập luận an toàn cho ba kịch bản xung đột; viết script Python mô phỏng tải và sinh số liệu.
+  \item \textbf{Kiểm chứng tính tái lập:} toàn bộ số liệu Chương~\ref{chap:thuc_nghiem} sinh trực tiếp từ mã nguồn \texttt{src/simulate\_dispatch.py} với hạt giống công bố, và biểu đồ UML vẽ lại bằng TikZ để biên dịch độc lập.
+\end{enumerate}
+
+\section{Bố cục báo cáo}
+\label{sec:bo_cuc}
+
+Báo cáo gồm sáu chương và hai phụ lục. Chương~\ref{chap:gioi_thieu} giới thiệu bài toán. Chương~\ref{chap:co_so_ly_thuyet} trình bày cơ sở lý thuyết. Chương~\ref{chap:phan_tich} phân tích yêu cầu và mô hình hóa nghiệp vụ. Chương~\ref{chap:kien_truc} thiết kế kiến trúc mở rộng và mô hình hành vi. Chương~\ref{chap:thuc_nghiem} phân tích tính chất và trình bày thực nghiệm. Chương~\ref{chap:ket_luan} kết luận và nêu hướng phát triển. Phụ lục~\ref{app:usecase} đặc tả chi tiết ca sử dụng và luồng sự kiện Kafka/API; Phụ lục~\ref{app:phan_cong} trình bày phân công công việc nhóm.
+
+\end{document}

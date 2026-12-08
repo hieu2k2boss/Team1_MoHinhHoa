@@ -1,0 +1,332 @@
+\documentclass[../BaoCao.tex]{subfiles}
+\begin{document}
+
+Chương này trình bày thiết kế kiến trúc mở rộng và ba mô hình hành vi chi tiết: biểu đồ Triển khai (cấu trúc vật lý trên Kubernetes), biểu đồ Tuần tự (tương tác điều phối thời gian thực với khóa phân tán) và biểu đồ Máy trạng thái (vòng đời chuyến đi với bảng chuyển trạng thái đầy đủ).
+
+\section{Nguyên tắc thiết kế kiến trúc}
+\label{sec:nguyen_tac_kien_truc}
+
+Kiến trúc được hình thành quanh năm nguyên tắc rút ra từ ba thách thức ở Chương~\ref{chap:gioi_thieu} và lý thuyết ở Chương~\ref{chap:co_so_ly_thuyet}:
+
+\begin{description}[itemsep=2pt]
+  \item[Tách luồng nóng khỏi luồng giao dịch.] Vị trí GPS không bao giờ đi qua cơ sở dữ liệu giao dịch. Luồng nóng (Location Ingestion $\rightarrow$ Kafka $\rightarrow$ Redis Geo/H3 $\rightarrow$ Time-Series DB) là đường ống riêng, ghi chỉ mục trong bộ nhớ và lưu vết bất đồng bộ. Luồng giao dịch (Trip $\rightarrow$ Dispatch $\rightarrow$ Payment) chỉ chạm PostgreSQL khi thực sự có chuyến đi.
+  \item[Phân mảnh theo vùng địa lý.] Mỗi đơn vị mở rộng (shard) sở hữu một tập ô H3 và một tập thành phố. Yêu cầu được định tuyến theo ``vị trí đón'' nên không có khóa liên shard trong đường nóng; mở rộng ngang là thêm shard, không sửa logic.
+  \item[An toàn đồng thời là thuộc tính miền.] Khóa phân tán hai lớp (Redis SETNX) và Optimistic Locking (\texttt{Trip.version}) là một phần của quy trình nghiệp vụ, không phải chi tiết tối ưu.
+  \item[Sự kiện bất biến và idempotent.] Mọi chuyển trạng thái đều phát sự kiện qua Transactional Outbox; mọi thao tác thanh toán mang \texttt{Idempotency-Key}. Hệ thống có thể phát lại sự kiện mà không gây hiệu ứng phụ kép.
+  \item[HPA theo tín hiệu đúng.] Tự động mở rộng Dispatch theo độ trễ hàng đợi Kafka và số ô H3 hoạt động, không chỉ theo CPU -- vì nút thắt của luồng điều phối là I/O và độ trễ mạng, không phải tính toán.
+\end{description}
+
+Bảng~\ref{tab:nfr_mapping} ánh xạ mỗi yêu cầu phi chức năng (NFR) sang cơ chế kiến trúc đáp ứng.
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}l L{3.4cm} Y@{}}
+    \toprule
+    \textbf{NFR} & \textbf{Thuộc tính} & \textbf{Cơ chế kiến trúc} \\
+    \midrule
+    NFR1 & Độ trễ $< 2$ s & Redis Geo/H3 in-memory + bán kính mở rộng + WS đẩy offer; tránh DB trong đường nóng \\
+    NFR2 & Thông lượng 10.000+ req/s & Geo-sharding + Kafka partitions theo \texttt{region\_id} + Redis Cluster \\
+    NFR3 & Double-assignment $= 0$ & Hai lớp SETNX + \texttt{Trip.version} optimistic lock + outbox \\
+    NFR4 & Mở rộng ngang & HPA theo Kafka lag + H3 cell count; PostgreSQL sharded theo \texttt{city\_id} \\
+    NFR5 & Chịu lỗi & Outbox relay bền vững; offer TTL tự giải phóng; retry idempotent \\
+    NFR6 & Quan sát & Prometheus metrics; WS connection count; Kafka lag; p99 dashboards \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Ánh xạ yêu cầu phi chức năng sang cơ chế kiến trúc}
+  \label{tab:nfr_mapping}
+\end{table}
+
+\section{Biểu đồ Triển khai trên Kubernetes}
+\label{sec:deployment}
+
+Hình~\ref{fig:deployment} trình bày biểu đồ Triển khai. Hệ thống gồm bốn namespace trên một cụm Kubernetes vùng Hà Nội: \textit{Ingress} (Load Balancer, API Gateway cluster, WebSocket Gateway cluster), \textit{Compute} (các microservice với HPA), \textit{Messaging} (Kafka 3 broker) và \textit{Cache} (Redis Cluster 6 node). Tầng dữ liệu gồm PostgreSQL phân mảnh theo \texttt{city\_id} và ScyllaDB/Time-Series lưu vết GPS với TTL 90 ngày.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.80, transform shape,
+      every node/.append style={font=\scriptsize}]
+
+    \node[font=\scriptsize\bfseries, align=center] (mobile) at (0,0) {Ứng dụng\\Khách / Tài xế};
+    \draw[hustnavy, thick] (mobile.north) -- ++(0,0.35) node[above, font=\tiny]{HTTPS / WSS};
+
+    \node[nodebox, minimum width=14.2cm, minimum height=9.4cm, anchor=north west]
+         (k8s) at (-7.1,-0.75) {};
+    \node[font=\small\bfseries, anchor=north] at (0,-0.88) {Kubernetes Cluster -- Region: Hà Nội};
+
+    % Ingress namespace
+    \node[nodebox, minimum width=12.9cm, minimum height=2.7cm, fill=hustnavy!9]
+         (ns1) at (0,-2.55) {};
+    \node[font=\tiny\bfseries\color{hustnavy}, anchor=north west] at (-6.25,-1.30)
+      {Namespace: ingress};
+    \node[compbox, minimum width=3.0cm] (lb) at (-4.4,-2.65) {Cloud Load\\Balancer};
+    \node[compbox, minimum width=3.6cm] (apigw) at (-0.4,-2.65) {API Gateway Cluster\\JWT, RateLimit,\\Idempotency-Key};
+    \node[compbox, minimum width=3.6cm] (wsgw) at (3.9,-2.65) {WebSocket Gateway\\stateful, sticky\\session};
+
+    % Compute namespace
+    \node[nodebox, minimum width=12.9cm, minimum height=2.9cm, fill=hustnavy!9]
+         (ns2) at (0,-5.55) {};
+    \node[font=\tiny\bfseries\color{hustnavy}, anchor=north west] at (-6.25,-4.30)
+      {Namespace: compute (HPA)};
+    \node[compbox, minimum width=2.7cm] (tripsvc) at (-4.6,-5.60) {Trip Service\\2--10 pod};
+    \node[compbox, minimum width=2.9cm] (dispsvc) at (-1.3,-5.60) {Dispatch Service\\2--16 pod\\(by H3 shard)};
+    \node[compbox, minimum width=2.7cm] (locs) at (1.9,-5.60) {Location\\Ingestion\\2--12 pod};
+    \node[compbox, minimum width=2.5cm] (paysvc) at (4.7,-5.60) {Payment\\Service\\1--4 pod};
+
+    % Messaging & Cache
+    \node[compbox, minimum width=5.1cm, fill=orange!10] (kafka) at (-3.0,-8.35)
+      {Apache Kafka (3 broker)\\phân vùng theo \texttt{region\_id}};
+    \node[dbnode, minimum width=4.5cm, minimum height=1.55cm, fill=hustnavy!10]
+         (redis) at (3.6,-8.35) {Redis Cluster\\6 node (3 master)\\Geo/H3 Index + SETNX};
+
+    % Data tier
+    \node[dbnode, minimum width=4.3cm, minimum height=1.6cm] (pg) at (-4.6,-11.05)
+      {PostgreSQL Sharded\\theo \texttt{city\_id} (4 shard)\\Trip / Payment / Outbox};
+    \node[dbnode, minimum width=4.0cm, minimum height=1.6cm] (tsdb) at (3.4,-11.05)
+      {ScyllaDB / Time-Series\\lịch sử GPS, TTL 90 ngày};
+
+    % External
+    \node[compbox, minimum width=2.6cm, fill=white] (pgw) at (9.5,-3.2) {Cổng\\thanh toán};
+    \node[compbox, minimum width=2.6cm, fill=white] (maps) at (9.5,-6.2) {Dịch vụ\\bản đồ / H3};
+    \node[compbox, minimum width=2.6cm, fill=white] (prom) at (9.5,-9.0) {Prometheus\\(HPA metrics)};
+
+    % flows
+    \draw[umledge] (mobile) -- (lb);
+    \draw[umledge] (lb) -- (apigw);
+    \draw[umledge] (lb) -- (wsgw);
+    \draw[umledge] (apigw.south) -- (tripsvc.north);
+    \draw[umledge] (apigw.south east) -- (paysvc.north);
+    \draw[umledge] (wsgw.south) -- (dispsvc.north);
+    \draw[umledge] (wsgw.south west) -- (locs.north);
+    \draw[umledge] (tripsvc.south) -- (pg.north) node[lbl, midway, left]{SQL};
+    \draw[umledge] (tripsvc.east) to[out=-20,in=150] (kafka.west);
+    \draw[umledge] (kafka.east) to[out=10,in=190] (dispsvc.south) node[lbl, midway, below]{consume};
+    \draw[umledge] (kafka.east) to[out=-10,in=180] (paysvc.south);
+    \draw[umledge] (locs.east) to[out=-90,in=45] node[lbl, pos=0.35, right]{GPS stream}
+      (kafka.north east);
+    \draw[umledge] (locs.south east) -- (redis.north west) node[lbl, midway, above]{Geo/H3};
+    \draw[umledge] (dispsvc.east) to[out=-40,in=120] (redis.north west) node[lbl, pos=0.5, above]{GEOSEARCH / SETNX};
+    \draw[umledge] (dispsvc.south east) -- ++(0.2,-0.9) -| (pg.north east) node[lbl, pos=0.25, above]{version UPDATE};
+    \draw[umledge] (dispsvc.east) -- (maps.west);
+    \draw[umledge] (paysvc.east) -- (pgw.west) node[lbl, midway, above]{charge};
+    \draw[umledge-d] (kafka.south) -- ++(0,-0.55) -| (tsdb.north) node[lbl, pos=0.30, above]{async sink};
+    \draw[umledge-d] (prom.west) -- ++(-0.4,0) |- (ns2.east) node[lbl, pos=0.20, above]{scale signal};
+  \end{tikzpicture}
+  \caption{Biểu đồ Triển khai: kiến trúc mở rộng ngang trên Kubernetes với HPA, Kafka, Redis Cluster và PostgreSQL phân mảnh}
+  \label{fig:deployment}
+\end{figure}
+
+Hai quyết định triển khai đáng chú ý:
+
+\begin{itemize}
+  \item \textbf{WebSocket Gateway là thành phần stateful duy nhất.} Vì mỗi kết nối WebSocket gắn với một pod, nhóm dùng sticky session ở Load Balancer. Khi scale in, pod được ngắt kết nối kèm sự kiện \texttt{DispatchOffer} phát lại qua outbox -- tài xế nhận lại offer ở pod mới mà không mất cuốc.
+  \item \textbf{PostgreSQL phân mảnh theo \texttt{city\_id} tại tầng ứng dụng.} Mỗi shard phục vụ một tập thành phố; yêu cầu đã được định tuyến theo vùng từ API Gateway, nên không có truy vấn chéo shard trong luồng giao dịch thông thường.
+\end{itemize}
+
+\section{Biểu đồ Tuần tự: điều phối thời gian thực và khóa SETNX}
+\label{sec:sequence}
+
+Hình~\ref{fig:sequence} mô tả tương tác đầy đủ của luồng điều phối qua bốn giai đoạn: (1) tạo chuyến với kiểm tra idempotency; (2) phát sự kiện bất đồng bộ qua outbox; (3) vòng điều phối mở rộng bán kính với khóa \texttt{SETNX} 15 giây và ba nhánh phản hồi; (4) kết thúc và thanh toán idempotent. Khối \texttt{alt} ở giai đoạn 3 thể hiện rõ ba nhánh nhận / từ chối / timeout.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.88, transform shape,
+      every node/.append style={font=\tiny}]
+
+    \def\lifetop{0}
+    \def\lifelen{-12.9}
+    % Lifelines (x positions)
+    \def\xcust{-6.7}
+    \def\xgw{-5.2}
+    \def\xtrip{-3.2}
+    \def\xpg{-1.5}
+    \def\xkafka{0.5}
+    \def\xdisp{2.6}
+    \def\xredis{4.5}
+    \def\xws{6.3}
+    \def\xdrv{7.9}
+
+    % Heads
+    \foreach \x/\nm in {\xcust/{Khách hàng}, \xgw/{API\\Gateway},
+        \xtrip/{Trip\\Service}, \xpg/{PostgreSQL}, \xkafka/{Kafka},
+        \xdisp/{Dispatch\\Service}, \xredis/{Redis\\Cluster},
+        \xws/{WebSocket\\Gateway}, \xdrv/{Tài xế}} {
+      \node[compbox, minimum width=1.35cm, minimum height=0.9cm] at (\x,\lifetop) {\nm};
+      \draw[lifeline] (\x,\lifetop-0.45) -- (\x,\lifelen);
+    }
+
+    % Activation bars helper via rectangles drawn manually
+    \draw[draw=hustnavy, fill=hustnavy!18] (\xgw-0.07,-0.55) rectangle (\xgw+0.07,-1.5);
+    \draw[draw=hustnavy, fill=hustnavy!18] (\xtrip-0.07,-0.9) rectangle (\xtrip+0.07,-2.6);
+    \draw[draw=hustnavy, fill=hustnavy!18] (\xpg-0.07,-1.2) rectangle (\xpg+0.07,-2.4);
+    \draw[draw=hustnavy, fill=hustnavy!18] (\xdisp-0.07,-3.2) rectangle (\xdisp+0.07,-11.0);
+    \draw[draw=hustnavy, fill=hustnavy!18] (\xredis-0.07,-3.4) rectangle (\xredis+0.07,-4.0);
+
+    % Phase 1
+    \draw[umledge] (\xcust,-0.75) -- node[above, pos=0.5]{POST /trips + Idem-Key} (\xgw-0.07,-0.75);
+    \draw[umledge] (\xgw+0.07,-1.05) -- node[above, pos=0.5]{createTrip} (\xtrip-0.07,-1.05);
+    \draw[umledge] (\xtrip+0.07,-1.35) -- node[above, pos=0.5]{INSERT trip + outbox} (\xpg-0.07,-1.35);
+    \draw[umledge-d] (\xpg+0.07,-1.95) -- node[above, pos=0.5]{tripId, v=0} (\xtrip-0.07,-1.95);
+    \draw[umledge-d] (\xtrip+0.07,-2.35) -- node[above, pos=0.5]{201 Created} (\xgw-0.07,-1.45);
+
+    % Phase 2
+    \draw[umledge-d] (\xtrip+0.07,-2.75) -- node[above, pos=0.5]{outbox relay} (\xkafka,-2.75);
+    \node[lbl, fill=white, inner sep=1pt] at (\xkafka, -2.75) [above=2pt] {TripCreatedEvent};
+    \draw[umledge] (\xkafka,-3.35) -- node[above, pos=0.5]{consume} (\xdisp-0.07,-3.35);
+
+    % Phase 3 loop frame
+    \draw[hustred, thick, dashed, rounded corners=3pt]
+      (-5.9,-3.55) rectangle (5.4,-10.65);
+    \node[fragtab] at (-5.9,-3.55) {loop\quad vòng $r = 1..3$ (1,5 -- 3 -- 5 km)};
+
+    \draw[umledge] (\xdisp+0.07,-3.95) -- node[above, pos=0.5]{GEOSEARCH k-ring} (\xredis-0.07,-3.95);
+    \draw[umledge-d] (\xredis-0.07,-4.30) -- node[above, pos=0.5]{danh sách tài xế} (\xdisp+0.07,-4.30);
+
+    % alt frame
+    \draw[hustred, thick, dashed, rounded corners=3pt]
+      (2.0,-4.55) rectangle (5.35,-10.45);
+    \node[fragtab] at (2.0,-4.55) {alt};
+
+    \draw[umledge] (\xdisp+0.07,-4.95) -- node[above, pos=0.5]{SETNX lock:driver TTL 15s} (\xredis,-4.95);
+    \draw[umledge-d] (\xredis,-5.25) -- node[above, pos=0.5]{OK (giữ khóa)} (\xdisp+0.07,-5.25);
+    \draw[umledge] (\xdisp+0.07,-5.60) -- node[above, pos=0.5]{push DispatchOffer} (\xws-0.07,-5.60);
+    \draw[umledge] (\xws+0.07,-5.90) -- node[above, pos=0.5]{DispatchOffer (15s)} (\xdrv,-5.90);
+
+    % branch accept
+    \draw[umledge-d] (\xdrv,-6.45) -- node[above, pos=0.5]{accept(offerId)} (\xws+0.07,-6.45);
+    \draw[umledge-d] (\xws-0.07,-6.75) -- node[above, pos=0.5]{accept} (\xdisp+0.07,-6.75);
+    \draw[umledge] (\xdisp+0.07,-7.05) -- node[above, pos=0.5]{SETNX lock:trip} (\xredis,-7.05);
+    \draw[umledge] (\xdisp-0.07,-7.35) -- node[above, pos=0.5]{confirmAssignment(v)} (\xtrip,-7.35);
+    \draw[umledge] (\xtrip,-7.65) to[out=0,in=90] node[above, pos=0.4]{UPDATE ... WHERE version=?} (\xpg,-7.65);
+    \draw[umledge] (\xpg,-7.95) -- node[above, pos=0.5]{1 row} (\xtrip,-7.95);
+    \draw[umledge-d] (\xtrip,-8.25) to[out=0,in=180] node[above, pos=0.5]{TripAssignedEvent} (\xkafka,-8.55);
+    \draw[umledge-d] (\xtrip,-8.55) -- node[above, pos=0.5]{assigned} (\xdisp-0.07,-8.55);
+
+    % branch reject
+    \node[lbl, anchor=east] at (6.05,-9.05) {\scriptsize\itshape [từ chối]};
+    \draw[umledge-d] (\xdrv,-9.30) -- node[above, pos=0.5]{reject(offerId)} (\xws+0.07,-9.30);
+    \draw[umledge-d] (\xws-0.07,-9.55) -- (5.35,-9.55);
+    \draw[umledge] (\xdisp+0.07,-9.55) -- node[above, pos=0.5]{DEL lock:driver} (\xredis,-9.55);
+
+    % branch timeout
+    \node[lbl, anchor=east] at (6.05,-10.0) {\scriptsize\itshape [timeout 15s]};
+    \draw[umledge] (\xdisp-0.07,-10.25) -- node[above, pos=0.5]{DEL lock:driver (quét hạn)} (4.05,-10.25);
+
+    % conflict note (outside alt, inside loop)
+    \node[lbl, anchor=west, align=left, text width=2.2cm] at (5.55,-4.95)
+      {\itshape [NX=null]\\loại ứng viên,\\chọn kế tiếp};
+
+    % Phase 4
+    \draw[umledge] (\xdrv,-11.35) to[out=180,in=90] node[above, pos=0.25]{completeTrip} (\xtrip,-11.55);
+    \draw[umledge] (\xtrip,-11.75) -- node[above, pos=0.5]{UPDATE version} (\xpg,-11.75);
+    \draw[umledge-d] (\xtrip,-12.15) -- node[above, pos=0.5]{TripCompletedEvent} (\xkafka,-12.15);
+    \node[lbl, fill=white, inner sep=1pt, anchor=north, align=center] at (-3.6,-12.55)
+      {\scriptsize Phase 4: Kafka $\rightarrow$ Payment Service\\thanh toán idempotent (Idempotency-Key)};
+
+  \end{tikzpicture}
+  \caption{Biểu đồ Tuần tự: luồng điều phối thời gian thực với khóa SETNX 15 giây, ba nhánh phản hồi và cập nhật trạng thái}
+  \label{fig:sequence}
+\end{figure}
+
+Bảng~\ref{tab:lock_compare} so sánh hai lớp khóa được dùng trong biểu đồ Tuần tự.
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{2.6cm} L{3.5cm} Y@{}}
+    \toprule
+    \textbf{Lớp khóa} & \textbf{Khóa} & \textbf{Vai trò và cơ chế} \\
+    \midrule
+    Lớp 1 -- giữ tài xế & \texttt{SETNX lock:driver:\{id\}}\newline TTL = 15 s & Giữ độc quyền tài xế trong thời gian chờ offer. TTL tự giải phóng khi tài xế mất kết nối, chặn hai chuyến cùng giành một tài xế. \\
+    Lớp 2 -- chốt chuyến & \texttt{SETNX lock:trip:\{id\}}\newline + \texttt{Trip.version} & Chốt việc nhận chuyến; nếu version đã bị thay đổi (khách hủy), câu lệnh \texttt{UPDATE WHERE version=?} ảnh hưởng 0 dòng và gán bị hủy. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Hai lớp khóa phân tán bảo vệ tính an toàn của gán chuyến}
+  \label{tab:lock_compare}
+\end{table}
+
+\section{Biểu đồ Máy trạng thái vòng đời chuyến đi}
+\label{sec:statemachine}
+
+Hình~\ref{fig:statemachine} mô hình hóa vòng đời \texttt{Trip} với bảy trạng thái. Mỗi cạnh ghi rõ \textit{sự kiện / [guard condition] / hành động}. Bảng~\ref{tab:state_transition} liệt kê đầy đủ mọi chuyển trạng thái, bao gồm cả các chuyển bị chặn.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.92, transform shape,
+      every node/.append style={font=\scriptsize}, node distance=0.9cm]
+
+    \node[initstate] (init) at (-4.6,2.0) {};
+    \node[state, minimum width=2.7cm] (created) at (-2.4,2.0) {CREATED};
+    \node[state, minimum width=2.7cm] (matching) at (-2.4,0.2) {MATCHING};
+    \node[state, minimum width=3.0cm] (assigned) at (1.6,0.2) {DRIVER\_ASSIGNED};
+    \node[state, minimum width=3.0cm] (arrived) at (4.9,0.2) {ARRIVED\_PICKUP};
+    \node[state, minimum width=2.7cm] (inprog) at (4.9,-1.8) {IN\_PROGRESS};
+    \node[state, minimum width=2.7cm] (completed) at (2.2,-3.5) {COMPLETED};
+    \node[state, minimum width=2.7cm] (cancelled) at (-2.4,-3.5) {CANCELLED};
+    \node[finalstate] (fin1) at (2.2,-4.9) {};
+    \node[finalstate] (fin2) at (-2.4,-5.5) {};
+
+    \draw[umledge] (init) -- node[above, pos=0.5]{createTrip()} (created);
+    \draw[umledge] (created) -- node[right, pos=0.55]{TripCreatedEvent} (matching);
+    \draw[umledge] (matching) to[loop below, looseness=5]
+      node[lbl, below]{offerTimeout / tăng vòng bán kính} (matching);
+    \draw[umledge] (matching) -- node[above, pos=0.5]{driverAccepted [SETNX trip OK $\wedge$ version khớp]} (assigned);
+    \draw[umledge] (assigned) -- node[above, pos=0.5]{driverArrived [gps $\le$ 100 m]} (arrived);
+    \draw[umledge] (arrived) -- node[right, pos=0.5]{startTrip} (inprog);
+    \draw[umledge] (inprog) -- node[below left, pos=0.55]{endTrip / tính cước} (completed);
+    \draw[umledge] (completed) -- (fin1);
+
+    % cancellations
+    \draw[umledge] (matching.west) to[out=180,in=90]
+      node[lbl, left, pos=0.5]{customerCancel / giải phóng lock} (cancelled.north);
+    \draw[umledge] (assigned.south) to[out=-100,in=20]
+      node[lbl, below, pos=0.55]{customerCancel / hoàn phí} (cancelled.north east);
+    \draw[umledge] (arrived.south) to[out=-90,in=40]
+      node[lbl, right, pos=0.45]{noShow} (cancelled.east);
+    \draw[umledge] (inprog.west) to[out=180,in=0]
+      node[lbl, above, pos=0.5]{adminCancel} (cancelled.east);
+    \draw[umledge] (cancelled) -- (fin2);
+  \end{tikzpicture}
+  \caption{Biểu đồ Máy trạng thái vòng đời chuyến đi với sự kiện, guard condition và hành động}
+  \label{fig:statemachine}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{2.6cm} L{2.9cm} L{3.2cm} Y@{}}
+    \toprule
+    \textbf{Trạng thái hiện tại} & \textbf{Sự kiện} & \textbf{Guard / Hành động} & \textbf{Trạng thái kế tiếp} \\
+    \midrule
+    CREATED & \texttt{TripCreatedEvent} & outbox đã ghi & MATCHING \\
+    MATCHING & \texttt{offerTimeout} & tăng vòng bán kính ($r \le 3$) & MATCHING \\
+    MATCHING & \texttt{driverAccepted} & SETNX trip OK $\wedge$ version khớp & DRIVER\_ASSIGNED \\
+    MATCHING & \texttt{customerCancel} & giải phóng \texttt{lock:driver} & CANCELLED \\
+    MATCHING & \texttt{maxRoundsExceeded} & $r > 3$: hủy, thông báo khách & CANCELLED \\
+    DRIVER\_ASSIGNED & \texttt{driverArrived} & GPS $\le$ 100 m từ điểm đón & ARRIVED\_PICKUP \\
+    DRIVER\_ASSIGNED & \texttt{customerCancel} & hoàn phí theo chính sách & CANCELLED \\
+    ARRIVED\_PICKUP & \texttt{startTrip} & ghi thời điểm khởi hành & IN\_PROGRESS \\
+    ARRIVED\_PICKUP & \texttt{noShow} & tính phí chờ & CANCELLED \\
+    IN\_PROGRESS & \texttt{endTrip} & tính cước, phát \texttt{TripCompletedEvent} & COMPLETED \\
+    IN\_PROGRESS & \texttt{adminCancel} & xử lý sự cố, hoàn phí & CANCELLED \\
+    COMPLETED & --- & trạng thái kết thúc & (final) \\
+    CANCELLED & --- & trạng thái kết thúc & (final) \\
+    \midrule
+    \multicolumn{4}{@{}l}{\textit{Các chuyển bị chặn (bởi guard condition):}} \\
+    MATCHING & \texttt{driverAccepted} & version $\neq$ (khách đã hủy) $\rightarrow$ hủy gán & MATCHING (giữ) \\
+    DRIVER\_ASSIGNED & \texttt{driverAccepted} (lần 2) & SETNX trip $=$ null $\rightarrow$ bỏ qua & DRIVER\_ASSIGNED \\
+    COMPLETED / CANCELLED & mọi sự kiện & trạng thái kết thúc, bất biến & (giữ nguyên) \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Bảng chuyển trạng thái đầy đủ của \texttt{Trip} (gồm cả các chuyển bị chặn)}
+  \label{tab:state_transition}
+\end{table}
+
+Bảng chuyển trạng thái là cơ sở kiểm chứng: mọi tổ hợp (trạng thái, sự kiện) hoặc dẫn tới trạng thái hợp lệ, hoặc bị chặn bởi guard. Đặc biệt, các chuyển ``bị chặn'' chính là hiện thực hóa của ba kịch bản xung đột sẽ được phân tích hình thức ở Chương~\ref{chap:thuc_nghiem}.
+
+\section{Tổng kết chương}
+\label{sec:tong_ket_4}
+
+Chương này đã trình bày thiết kế kiến trúc mở rộng ngang (biểu đồ Triển khai với HPA, Kafka, Redis Cluster, PostgreSQL phân mảnh), mô hình hành vi điều phối thời gian thực (biểu đồ Tuần tự với khóa SETNX 15 giây và ba nhánh phản hồi) cùng vòng đời chuyến đi (biểu đồ Máy trạng thái và bảng chuyển trạng thái đầy đủ). Chương tiếp theo phân tích hình thức ba kịch bản xung đột và trình bày kết quả thực nghiệm mô phỏng tải.
+
+\end{document}

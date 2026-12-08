@@ -1,0 +1,542 @@
+\documentclass[../BaoCao.tex]{subfiles}
+\begin{document}
+
+Chương này chuyển từ bối cảnh nghiệp vụ (Chương~\ref{chap:gioi_thieu}) sang mô hình hóa: xác lập bộ yêu cầu, dựng biểu đồ Use Case tổng quát, đặc tả các ca sử dụng trọng tâm, mô tả luồng hoạt động của nghiệp vụ đặt chuyến và xây dựng biểu đồ lớp miền nghiệp vụ.
+
+\section{Phân tích yêu cầu hệ thống}
+\label{sec:yeu_cau}
+
+\subsection{Yêu cầu chức năng}
+
+Bộ yêu cầu chức năng được đánh số FR1--FR9, gắn trực tiếp với các ca sử dụng ở Mục~\ref{sec:usecase_tong_quat}:
+
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{FR1 -- Xác thực người dùng:} đăng ký/đăng nhập cho khách hàng và tài xế, cấp JWT; phân quyền theo vai trò (khách, tài xế, quản trị).
+  \item \textbf{FR2 -- Đặt chuyến idempotent:} nhận điểm đón, điểm đến và \texttt{Idempotency-Key}; tạo chuyến đúng một lần kể cả khi client gửi lặp.
+  \item \textbf{FR3 -- Ghép cặp tự động:} tìm tài xế gần nhất, mở rộng bán kính theo vòng 1,5--3--5 km, giành khóa độc quyền tài xế trước khi gửi offer.
+  \item \textbf{FR4 -- Tiếp nhận vị trí GPS:} nhận luồng tọa độ từ tài xế với tần suất 3--5 giây, cập nhật chỉ mục không gian và ghi vết hành trình bất đồng bộ.
+  \item \textbf{FR5 -- Phản hồi offer:} tài xế chấp nhận/từ chối trong 15 giây; hệ thống xử lý cả ba nhánh: nhận, từ chối, timeout.
+  \item \textbf{FR6 -- Theo dõi chuyến thời gian thực:} đẩy trạng thái chuyến và vị trí tài xế tới ứng dụng khách qua WebSocket.
+  \item \textbf{FR7 -- Hủy chuyến:} khách hủy ở các mốc hợp lệ; áp chính sách phí theo trạng thái chuyến.
+  \item \textbf{FR8 -- Thanh toán idempotent:} xử lý thanh toán/hoàn tiền với \texttt{Idempotency-Key}, chống trừ tiền lặp.
+  \item \textbf{FR9 -- Giám sát và cấu hình mở rộng:} xem số liệu thông lượng, độ trễ, độ trễ hàng đợi Kafka; điều chỉnh tham số auto-scale.
+\end{itemize}
+
+\subsection{Yêu cầu phi chức năng}
+
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{NFR1 -- Độ trễ:} pha ghép cặp p99 dưới 2 giây; các phân vị p50/p95/p99 được theo dõi liên tục.
+  \item \textbf{NFR2 -- Thông lượng:} chịu được 10.000+ yêu cầu/giây trên cụm 8 shard và mở rộng gần tuyến tính khi thêm shard.
+  \item \textbf{NFR3 -- An toàn đồng thời:} tỷ lệ ghép trùng tài xế (double-assignment) bằng 0; không chấp nhận offer trên chuyến đã hủy.
+  \item \textbf{NFR4 -- Khả năng mở rộng ngang:} auto-scale theo vùng địa lý và theo tải; không có điểm nghẽn tập trung.
+  \item \textbf{NFR5 -- Khả năng chịu lỗi:} khi Redis/Kafka/DB phụ trợ gặp sự cố, hệ thống chọn chiều chống chịu rõ ràng và ghi nhận để xử lý sau.
+  \item \textbf{NFR6 -- Khả năng quan sát:} số liệu qua các endpoint chính, cảnh báo khi độ trễ hàng đợi vượt ngưỡng.
+\end{itemize}
+
+\section{Biểu đồ Use Case tổng quát}
+\label{sec:usecase_tong_quat}
+
+Hình~\ref{fig:usecase} trình bày biểu đồ Use Case tổng quát với năm tác nhân: ba tác nhân người dùng (Khách hàng, Tài xế, Quản trị viên) và hai hệ thống ngoài (Cổng thanh toán, Dịch vụ bản đồ/H3). Mười ca sử dụng UC01--UC10 phủ toàn bộ bộ yêu cầu chức năng.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.95, transform shape]
+    % ---- Actor Khách hàng ----
+    \begin{scope}[shift={(0.6,0)}]
+      \node[umlactorhead] (cHead) at (0,8.45) {};
+      \draw[hustnavy, thick] (cHead.south) -- ++(0,-0.28);
+      \draw[hustnavy, thick] ($(cHead.south)+(0,-0.09)$) -- ++(-0.17,-0.13);
+      \draw[hustnavy, thick] ($(cHead.south)+(0,-0.09)$) -- ++(0.17,-0.13);
+      \draw[hustnavy, thick] ($(cHead.south)+(0,-0.28)$) -- ++(-0.15,-0.24);
+      \draw[hustnavy, thick] ($(cHead.south)+(0,-0.28)$) -- ++(0.15,-0.24);
+      \node[font=\scriptsize\bfseries, align=center] at (0,7.42) {Khách hàng};
+    \end{scope}
+    % ---- Actor Tài xế ----
+    \begin{scope}[shift={(0.6,0)}]
+      \node[umlactorhead] (dHead) at (0,5.75) {};
+      \draw[hustnavy, thick] (dHead.south) -- ++(0,-0.28);
+      \draw[hustnavy, thick] ($(dHead.south)+(0,-0.09)$) -- ++(-0.17,-0.13);
+      \draw[hustnavy, thick] ($(dHead.south)+(0,-0.09)$) -- ++(0.17,-0.13);
+      \draw[hustnavy, thick] ($(dHead.south)+(0,-0.28)$) -- ++(-0.15,-0.24);
+      \draw[hustnavy, thick] ($(dHead.south)+(0,-0.28)$) -- ++(0.15,-0.24);
+      \node[font=\scriptsize\bfseries, align=center] at (0,4.72) {Tài xế};
+    \end{scope}
+
+    % ---- Khung hệ thống ----
+    \node[umlsystem, minimum width=9.4cm, minimum height=9.5cm] (sys) at (7.1,4.7) {};
+    \node[font=\small\bfseries, anchor=north] at (7.1,9.35)
+      {Hệ thống điều phối đặt xe và giao hàng};
+
+    % ---- Use cases cột trái ----
+    \node[usecase] (uc01) at (4.6,8.25) {UC01\\Đăng ký / Đăng nhập};
+    \node[usecase] (uc02) at (4.6,6.85) {UC02\\Đặt chuyến xe};
+    \node[usecase] (uc03) at (4.6,5.50) {UC03\\Hủy chuyến};
+    \node[usecase] (uc04) at (4.6,4.15) {UC04\\Theo dõi chuyến\\thời gian thực};
+
+    % ---- Use cases cột phải ----
+    \node[usecase] (uc06) at (9.5,8.25) {UC06\\Cập nhật vị trí GPS};
+    \node[usecase] (uc07) at (9.5,6.85) {UC07\\Nhận / Từ chối\\yêu cầu cuốc};
+    \node[usecase] (uc08) at (9.5,5.50) {UC08\\Cập nhật trạng thái\\chuyến};
+    \node[usecase] (uc10) at (9.5,4.15) {UC10\\Giám sát \& cấu hình\\mở rộng};
+
+    % ---- Use cases hàng dưới ----
+    \node[usecase, minimum width=3.3cm] (uc05) at (4.9,1.70) {UC05\\Thanh toán chuyến đi};
+    \node[usecase, minimum width=4.3cm, minimum height=1.3cm] (uc09) at (9.6,1.70)
+      {UC09\\Ghép cặp tài xế -- chuyến\\tự động (Dispatch \& Lock)};
+
+    % ---- Actor phải ----
+    \begin{scope}[shift={(13.9,0)}]
+      \node[umlactorhead] (aHead) at (0,8.05) {};
+      \draw[hustnavy, thick] (aHead.south) -- ++(0,-0.28);
+      \draw[hustnavy, thick] ($(aHead.south)+(0,-0.09)$) -- ++(-0.17,-0.13);
+      \draw[hustnavy, thick] ($(aHead.south)+(0,-0.09)$) -- ++(0.17,-0.13);
+      \draw[hustnavy, thick] ($(aHead.south)+(0,-0.28)$) -- ++(-0.15,-0.24);
+      \draw[hustnavy, thick] ($(aHead.south)+(0,-0.28)$) -- ++(0.15,-0.24);
+      \node[font=\scriptsize\bfseries, align=center] at (0,7.02) {Quản trị viên};
+
+      \node[umlactorhead] (pHead) at (0,4.05) {};
+      \draw[hustnavy, thick] (pHead.south) -- ++(0,-0.28);
+      \draw[hustnavy, thick] ($(pHead.south)+(0,-0.09)$) -- ++(-0.17,-0.13);
+      \draw[hustnavy, thick] ($(pHead.south)+(0,-0.09)$) -- ++(0.17,-0.13);
+      \draw[hustnavy, thick] ($(pHead.south)+(0,-0.28)$) -- ++(-0.15,-0.24);
+      \draw[hustnavy, thick] ($(pHead.south)+(0,-0.28)$) -- ++(0.15,-0.24);
+      \node[font=\scriptsize\bfseries, align=center] at (0.3,3.02) {Cổng thanh toán};
+
+      \node[umlactorhead] (mHead) at (0,1.35) {};
+      \draw[hustnavy, thick] (mHead.south) -- ++(0,-0.28);
+      \draw[hustnavy, thick] ($(mHead.south)+(0,-0.09)$) -- ++(-0.17,-0.13);
+      \draw[hustnavy, thick] ($(mHead.south)+(0,-0.09)$) -- ++(0.17,-0.13);
+      \draw[hustnavy, thick] ($(mHead.south)+(0,-0.28)$) -- ++(-0.15,-0.24);
+      \draw[hustnavy, thick] ($(mHead.south)+(0,-0.28)$) -- ++(0.15,-0.24);
+      \node[font=\scriptsize\bfseries, align=center] at (0.3,0.32) {Dịch vụ\\bản đồ/H3};
+    \end{scope}
+
+    % ---- Liên kết ----
+    \draw[umledge] (1.2,8.55) -- (uc01.west);
+    \draw[umledge] (1.2,8.10) -- (uc02.west);
+    \draw[umledge] (1.2,5.90) -- (uc03.west);
+    \draw[umledge] (1.2,5.60) -- (uc04.west);
+    \draw[umledge] (1.2,5.20) -- (uc07.west);
+
+    \draw[umledge] (13.3,7.75) -- (uc10.east);
+    \draw[umledge] (13.3,3.75) -- (uc05.east);
+    \draw[umledge] (13.3,1.05) -- (uc09.east);
+
+    \draw[umledge] (1.2,5.05) -- (uc06.west);
+    \draw[umledge] (1.2,4.80) -- (uc08.west);
+
+    % ---- include ----
+    \draw[umldep] (uc02.south) -- (uc09.north west);
+    \node[lbl, fill=white, inner sep=1pt] at (6.15,3.35) {\texttt{include}};
+    \draw[umldep] (uc07.south) -- (uc09.north);
+    \node[lbl, fill=white, inner sep=1pt] at (9.55,3.20) {\texttt{include}};
+    \draw[umldep] (uc04.east) -- (uc06.south west);
+    \node[lbl, fill=white, inner sep=1pt] at (6.55,5.95) {\texttt{include}};
+  \end{tikzpicture}
+  \caption{Biểu đồ Use Case tổng quát của hệ thống điều phối (UC01--UC10)}
+  \label{fig:usecase}
+\end{figure}
+
+Bảng~\ref{tab:uc_overview} tóm tắt mười ca sử dụng, tác nhân chính và mức ưu tiên. Ba ca sử dụng trọng tâm -- UC02 (đặt chuyến), UC07 (phản hồi offer) và UC05 (thanh toán) -- được đặc tả chi tiết ở Mục~\ref{sec:dac_ta_uc}.
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}l L{5.2cm} L{3.7cm} c@{}}
+    \toprule
+    \textbf{Mã} & \textbf{Tên ca sử dụng} & \textbf{Tác nhân} & \textbf{Ưu tiên} \\
+    \midrule
+    UC01 & Đăng ký / Đăng nhập & Khách hàng, Tài xế & Cao \\
+    UC02 & Đặt chuyến xe & Khách hàng & Rất cao \\
+    UC03 & Hủy chuyến & Khách hàng & Cao \\
+    UC04 & Theo dõi chuyến thời gian thực & Khách hàng & Cao \\
+    UC05 & Thanh toán chuyến đi & Khách hàng, Cổng thanh toán & Rất cao \\
+    UC06 & Cập nhật vị trí GPS & Tài xế & Rất cao \\
+    UC07 & Nhận / Từ chối yêu cầu cuốc & Tài xế & Rất cao \\
+    UC08 & Cập nhật trạng thái chuyến & Tài xế & Cao \\
+    UC09 & Ghép cặp tài xế -- chuyến tự động & Hệ thống & Rất cao \\
+    UC10 & Giám sát hệ thống \& cấu hình mở rộng & Quản trị viên & Trung bình \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Tóm tắt mười ca sử dụng của hệ thống}
+  \label{tab:uc_overview}
+\end{table}
+
+\section{Đặc tả chi tiết ca sử dụng trọng tâm}
+\label{sec:dac_ta_uc}
+
+\subsection{UC02 -- Đặt chuyến xe}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.2cm}Y@{}}
+    \toprule
+    \textbf{Thuộc tính} & \textbf{Nội dung} \\
+    \midrule
+    Mã / Tên & UC02 -- Đặt chuyến xe \\
+    Tác nhân chính & Khách hàng \\
+    Tác nhân phụ & Dịch vụ bản đồ/H3, Dispatch Service \\
+    Điều kiện tiên quyết & Khách đã xác thực JWT; ứng dụng đã sinh \texttt{Idempotency-Key} cho yêu cầu \\
+    Luồng chính &
+    (1) Khách chọn điểm đón, điểm đến, loại dịch vụ. \newline
+    (2) Ứng dụng gửi \texttt{POST /trips} kèm \texttt{Idempotency-Key}. \newline
+    (3) API Gateway xác thực JWT, kiểm tra rate-limit và \texttt{Idempotency-Key}. \newline
+    (4) Trip Service tạo \texttt{Trip} trạng thái \texttt{CREATED}, ghi sự kiện vào bảng outbox trong cùng giao dịch. \newline
+    (5) Trả \texttt{201 Created} kèm \texttt{tripId}; outbox relay phát \texttt{TripCreatedEvent} lên Kafka. \newline
+    (6) Dispatch Service tiêu thụ sự kiện, bắt đầu vòng ghép cặp (UC09). \\
+    Luồng thay thế & 4a. \texttt{Idempotency-Key} đã tồn tại: trả lại \texttt{tripId} và kết quả cũ. \newline
+    4b. Tạo bản ghi thất bại (DB lỗi): trả \texttt{503}, không phát sự kiện. \\
+    Ngoại lệ & Sau 3 vòng mở rộng không tìm thấy tài xế: chuyển \texttt{Trip} sang \texttt{CANCELLED} và thông báo khách. \\
+    Hậu điều kiện & Một \texttt{Trip} duy nhất tồn tại cho \texttt{Idempotency-Key}; \texttt{TripCreatedEvent} được phát đúng một lần. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Đặc tả ca sử dụng UC02 -- Đặt chuyến xe}
+  \label{tab:uc02}
+\end{table}
+
+\subsection{UC07 -- Nhận / Từ chối yêu cầu cuốc}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.2cm}Y@{}}
+    \toprule
+    \textbf{Thuộc tính} & \textbf{Nội dung} \\
+    \midrule
+    Mã / Tên & UC07 -- Nhận / Từ chối yêu cầu cuốc \\
+    Tác nhân chính & Tài xế \\
+    Tác nhân phụ & WebSocket Gateway, Dispatch Service, Redis Cluster, Trip Service \\
+    Điều kiện tiên quyết & Tài xế đang \texttt{AVAILABLE}; đã nhận \texttt{DispatchOffer} qua WebSocket; \texttt{lock:driver:\{id\}} đang do offer này giữ \\
+    Luồng chính &
+    (1) Tài xế nhận \texttt{DispatchOffer} kèm thời hạn 15 giây. \newline
+    (2) Tài xế bấm ``Nhận chuyến'' $\rightarrow$ \texttt{accept(offerId)}. \newline
+    (3) Dispatch Service giành \texttt{SETNX lock:trip:\{tripId\}}. \newline
+    (4) Trip Service cập nhật \texttt{DRIVER\_ASSIGNED} với \texttt{WHERE version = ?}. \newline
+    (5) Phát \texttt{TripAssignedEvent}; WebSocket thông báo đồng thời cho khách và tài xế. \\
+    Luồng thay thế & 2a. Tài xế ``Từ chối'': giải phóng \texttt{lock:driver}, chọn ứng viên kế tiếp. \newline
+    3a. \texttt{lock:trip} đã bị giữ (chuyến đã được nhận): trả lỗi nghiệp vụ, giải phóng \texttt{lock:driver}. \newline
+    4a. \texttt{version} không khớp (khách đã hủy trong lúc chờ): hủy gán, giải phóng tài xế, thông báo tài xế. \\
+    Ngoại lệ & Tài xế mất kết nối/timeout 15 giây: bộ quét định kỳ phát hiện offer hết hạn, giải phóng khóa, chuyển vòng. \\
+    Hậu điều kiện & Một tài xế chỉ được gán cho đúng một chuyến đang hoạt động; không có double-assignment. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Đặc tả ca sử dụng UC07 -- Nhận / Từ chối yêu cầu cuốc}
+  \label{tab:uc07}
+\end{table}
+
+\subsection{UC05 -- Thanh toán chuyến đi}
+
+\begin{table}[!htbp]
+  \centering
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{}L{3.2cm}Y@{}}
+    \toprule
+    \textbf{Thuộc tính} & \textbf{Nội dung} \\
+    \midrule
+    Mã / Tên & UC05 -- Thanh toán chuyến đi \\
+    Tác nhân chính & Khách hàng \\
+    Tác nhân phụ & Payment Service, Cổng thanh toán ngoài, Kafka \\
+    Điều kiện tiên quyết & \texttt{TripCompletedEvent} đã được phát; có phương thức thanh toán hợp lệ \\
+    Luồng chính &
+    (1) Payment Service tiêu thụ \texttt{TripCompletedEvent}. \newline
+    (2) Sinh \texttt{Idempotency-Key = tripId + seq} cho giao dịch. \newline
+    (3) Gọi cổng thanh toán: ủy quyền (authorize) rồi tất toán (capture). \newline
+    (4) Ghi \texttt{PaymentTransaction} trạng thái \texttt{CAPTURED}; trả biên lai cho khách. \\
+    Luồng thay thế & 2a. \texttt{Idempotency-Key} đã tồn tại và đã \texttt{CAPTURED}: trả kết quả cũ, không gọi lại cổng. \newline
+    3a. Ủy quyền thất bại: đánh dấu \texttt{FAILED}, phát sự kiện nhắc khách cập nhật phương thức. \\
+    Ngoại lệ & Sự cố mạng khi gọi cổng: thử lại theo lịch lùi (exponential backoff) dựa trên cùng \texttt{Idempotency-Key}, không tạo giao dịch mới. \\
+    Hậu điều kiện & Mỗi chuyến được tính tiền đúng một lần; mọi hoàn tiền (nếu có) cũng idempotent. \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Đặc tả ca sử dụng UC05 -- Thanh toán chuyến đi}
+  \label{tab:uc05}
+\end{table}
+
+\section{Biểu đồ Hoạt động luồng đặt chuyến}
+\label{sec:activity}
+
+Hình~\ref{fig:activity} mô hình hóa luồng hoạt động đầy đủ của nghiệp vụ đặt chuyến: từ khi khách gửi yêu cầu, qua kiểm tra idempotency, tạo chuyến, vòng lặp mở rộng bán kính tìm tài xế, giành khóa phân tán, gửi offer, đến ba nhánh phản hồi (nhận/từ chối/timeout) và các nhánh ngoại lệ -- hủy chuyến, hết vòng mở rộng, tranh chấp khóa.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.78, transform shape,
+      every node/.append style={font=\scriptsize}]
+    % trục chính
+    \node[initstate] (s) at (0,0) {};
+    \node[state, minimum width=4.5cm] (n1) at (0,-1.30)
+      {Khách nhập điểm đón/đến\\+ \texttt{Idempotency-Key}};
+    \node[state, minimum width=4.9cm] (n2) at (0,-2.90)
+      {API Gateway: JWT, rate-limit,\\kiểm tra Idempotency-Key};
+    \node[diamond, draw=hustnavy, thick, fill=umlfill, aspect=1.7,
+          align=center, inner sep=1pt] (d1) at (0,-4.55)
+      {\scriptsize Khóa đã\\xử lý?};
+    \node[state, minimum width=4.9cm] (n3) at (0,-6.35)
+      {Trip Service: \texttt{INSERT trip}\\(CREATED, version=0)\\ + \texttt{INSERT outbox}};
+    \node[state, minimum width=4.9cm] (n4) at (0,-8.05)
+      {Outbox relay $\rightarrow$ Kafka:\\ \texttt{TripCreatedEvent}};
+    \node[state, minimum width=4.5cm] (n5) at (0,-9.60)
+      {Dispatch: mở vòng $r=1$\\(bán kính 1,5 km)};
+    \node[diamond, draw=hustnavy, thick, fill=umlfill, aspect=1.6,
+          align=center, inner sep=1pt] (d2) at (0,-11.20)
+      {\scriptsize Có tài xế rảnh\\trong bán kính?};
+    \node[state, minimum width=4.9cm] (n6) at (0,-12.95)
+      {\texttt{SETNX lock:driver:\{id\}}\\TTL = 15 giây};
+    \node[diamond, draw=hustnavy, thick, fill=umlfill, aspect=1.6,
+          align=center, inner sep=1pt] (d3) at (0,-14.60)
+      {\scriptsize Giành được\\khóa?};
+    \node[state, minimum width=4.9cm] (n7) at (0,-16.35)
+      {WebSocket đẩy \texttt{DispatchOffer}\\tới Driver App};
+    \node[diamond, draw=hustnavy, thick, fill=umlfill, aspect=1.5,
+          align=center, inner sep=1pt] (d4) at (0,-18.05)
+      {\scriptsize Phản hồi\\trong 15 s?};
+    \node[state, minimum width=4.9cm] (n8) at (0,-19.85)
+      {Nhận: \texttt{SETNX lock:trip}\\ + \texttt{UPDATE trip}\\\texttt{WHERE version = ?}};
+    \node[diamond, draw=hustnavy, thick, fill=umlfill, aspect=1.6,
+          align=center, inner sep=1pt] (d5) at (0,-21.60)
+      {\scriptsize version\\khớp?};
+    \node[state, minimum width=4.9cm] (n9) at (0,-23.35)
+      {\texttt{status = DRIVER\_ASSIGNED}\\thông báo Khách + Tài xế};
+    \node[finalstate] (e1) at (0,-24.70) {};
+
+    % idempotent (phải)
+    \node[state, minimum width=3.0cm] (i1) at (5.3,-4.55)
+      {Trả kết quả cũ};
+    \node[finalstate] (e2) at (5.3,-5.75) {};
+
+    % mở rộng vòng
+    \node[state, minimum width=2.4cm] (r1) at (5.3,-11.20)
+      {$r \leftarrow r{+}1$};
+    \node[diamond, draw=hustnavy, thick, fill=umlfill, aspect=1.5,
+          align=center, inner sep=1pt] (d6) at (9.0,-11.20)
+      {\scriptsize $r \le 3$?};
+    \node[state, minimum width=3.4cm] (r2) at (9.0,-12.95)
+      {CANCELLED\\(hết vòng)};
+    \node[finalstate] (e3) at (9.0,-14.05) {};
+
+    % tranh chấp khóa
+    \node[state, minimum width=3.3cm] (r3) at (6.2,-14.60)
+      {Loại ứng viên,\\chọn tài xế kế};
+
+    % từ chối / timeout
+    \node[state, minimum width=3.2cm] (t1) at (-5.9,-18.05)
+      {Từ chối: \texttt{DEL driver}\\chọn kế tiếp};
+    \node[state, minimum width=3.2cm] (t2) at (6.2,-18.05)
+      {Timeout: \texttt{DEL driver}\\chuyển vòng};
+
+    % hủy đồng thời
+    \node[state, minimum width=3.5cm] (x1) at (6.4,-21.60)
+      {Khách hủy thắng:\\giải phóng tài xế};
+    \node[finalstate] (e4) at (6.4,-22.80) {};
+
+    % nối
+    \draw[umledge] (s) -- (n1);
+    \draw[umledge] (n1) -- (n2);
+    \draw[umledge] (n2) -- (d1);
+    \draw[umledge] (d1.east) -- node[lbl, above]{có} (i1.west);
+    \draw[umledge] (i1) -- (e2);
+    \draw[umledge] (d1.south) -- node[lbl, right]{chưa} (n3.north);
+    \draw[umledge] (n3) -- (n4);
+    \draw[umledge] (n4) -- (n5);
+    \draw[umledge] (n5) -- (d2);
+    \draw[umledge] (d2.south) -- node[lbl, right]{có} (n6.north);
+    \draw[umledge] (d2.east) -- node[lbl, above]{không} (r1.west);
+    \draw[umledge] (r1) -- (d6);
+    \draw[umledge] (d6.south) -- node[lbl, right]{không} (r2.north);
+    \draw[umledge] (r2) -- (e3);
+    \draw[umledge] (d6.north) |- (5.0,-9.60) -- (n5.east);
+    \node[lbl, fill=white, inner sep=1pt] at (7.0,-9.25) {có};
+    \draw[umledge] (n6) -- (d3);
+    \draw[umledge] (d3.east) -- node[lbl, above]{không} (r3.west);
+    \draw[umledge] (r3.north) |- (2.2,-11.20) -- (d2.east);
+    \draw[umledge] (d3.south) -- node[lbl, right]{có} (n7.north);
+    \draw[umledge] (n7) -- (d4);
+    \draw[umledge] (d4.west) -- node[lbl, above]{từ chối} (t1.east);
+    \draw[umledge] (t1.north) |- (-2.4,-12.95) -- (n6.west);
+    \draw[umledge] (d4.east) -- node[lbl, above]{timeout} (t2.west);
+    \draw[umledge] (t2.north) |- (4.2,-11.20) -- (r1.south);
+    \draw[umledge] (d4.south) -- node[lbl, right]{nhận} (n8.north);
+    \draw[umledge] (n8) -- (d5);
+    \draw[umledge] (d5.east) -- node[lbl, above]{không} (x1.west);
+    \draw[umledge] (x1) -- (e4);
+    \draw[umledge] (d5.south) -- node[lbl, right]{có} (n9.north);
+    \draw[umledge] (n9) -- (e1);
+  \end{tikzpicture}
+  \caption{Biểu đồ Hoạt động luồng đặt chuyến: kiểm tra idempotency, vòng mở rộng bán kính, khóa phân tán và các nhánh ngoại lệ}
+  \label{fig:activity}
+\end{figure}
+
+\section{Biểu đồ Lớp miền nghiệp vụ}
+\label{sec:class}
+
+Hình~\ref{fig:class} trình bày biểu đồ Lớp miền nghiệp vụ. Năm thực thể chính -- \texttt{Customer}, \texttt{Driver}, \texttt{Trip}, \texttt{DispatchOffer}, \texttt{PaymentTransaction} -- kế thừa từ \texttt{BaseEntity}, lớp mang thuộc tính \texttt{version} phục vụ Optimistic Locking cùng các trường kiểm toán \texttt{createdAt}/\texttt{updatedAt}. Bốn kiểu liệt kê (\texttt{TripStatus}, \texttt{OfferStatus}, \texttt{PaymentStatus}, \texttt{DriverStatus}) khóa tập giá trị hợp lệ của trạng thái, là cơ sở để biểu đồ Máy trạng thái ở Chương~\ref{chap:kien_truc} được kiểm chứng.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[scale=0.86, transform shape]
+
+    % ---- BaseEntity ----
+    \node[umlclass] (base) at (7.3,-0.9) {
+      \textbf{BaseEntity}\\
+      \rule{2.9cm}{0.3pt}
+      \nodepart{second}
+      \# id : UUID\\
+      \# \textbf{version : int}\\
+      \# createdAt : Instant\\
+      \# updatedAt : Instant
+      \nodepart{third}
+      + optimisticUpdate() : bool
+    };
+
+    % ---- Customer ----
+    \node[umlclass] (cust) at (1.8,-5.3) {
+      \textbf{Customer}\\
+      \rule{2.9cm}{0.3pt}
+      \nodepart{second}
+      - fullName : String\\
+      - phone : String\\
+      - email : String\\
+      - rating : float
+      \nodepart{third}
+      + requestTrip(p,d) : Trip\\
+      + cancelTrip(id) : bool
+    };
+
+    % ---- Trip ----
+    \node[umlclasswide] (trip) at (7.3,-5.7) {
+      \textbf{Trip}\\
+      \rule{4.8cm}{0.3pt}
+      \nodepart{second}
+      - pickupLat/Lng : double\\
+      - dropoffLat/Lng : double\\
+      - status : TripStatus\\
+      - cityId : int\\
+      - fare : BigDecimal\\
+      - idempotencyKey : String
+      \nodepart{third}
+      + transition(e) : bool\\
+      + assignDriver(d) : bool\\
+      + cancel(reason)
+    };
+
+    % ---- Driver ----
+    \node[umlclass] (drv) at (12.8,-5.3) {
+      \textbf{Driver}\\
+      \rule{2.9cm}{0.3pt}
+      \nodepart{second}
+      - fullName : String\\
+      - h3Cell : String\\
+      - lat / lng : double\\
+      - status : DriverStatus\\
+      - rating : float
+      \nodepart{third}
+      + updateLocation(lat,lng)\\
+      + acceptOffer(id) : bool\\
+      + rejectOffer(id)
+    };
+
+    % ---- DispatchOffer ----
+    \node[umlclass] (offer) at (1.8,-10.4) {
+      \textbf{DispatchOffer}\\
+      \rule{2.9cm}{0.3pt}
+      \nodepart{second}
+      - offerRound : int\\
+      - radiusKm : double\\
+      - expiresAt : Instant\\
+      - status : OfferStatus\\
+      - lockKey : String
+      \nodepart{third}
+      + isExpired() : bool\\
+      + accept() : bool\\
+      + reject()
+    };
+
+    % ---- PaymentTransaction ----
+    \node[umlclass] (pay) at (12.8,-10.4) {
+      \textbf{PaymentTransaction}\\
+      \rule{2.9cm}{0.3pt}
+      \nodepart{second}
+      - amount : BigDecimal\\
+      - idempotencyKey : String\\
+      - status : PaymentStatus\\
+      - gatewayRef : String
+      \nodepart{third}
+      + authorize() : bool\\
+      + capture() : bool\\
+      + refund() : bool
+    };
+
+    % ---- Enums ----
+    \node[umlclass, minimum width=2.9cm] (estatus) at (1.8,-15.1) {
+      \textbf{TripStatus}\\
+      \textit{\{enum\}}
+      \nodepart{second}
+      CREATED, MATCHING\\
+      DRIVER\_ASSIGNED\\
+      ARRIVED\_PICKUP\\
+      IN\_PROGRESS\\
+      COMPLETED, CANCELLED
+      \nodepart{third}
+    };
+    \node[umlclass, minimum width=2.4cm] (dstatus) at (5.2,-15.1) {
+      \textbf{DriverStatus}\\
+      \textit{\{enum\}}
+      \nodepart{second}
+      OFFLINE\\
+      AVAILABLE\\
+      ON\_TRIP\\
+      SUSPENDED
+      \nodepart{third}
+    };
+    \node[umlclass, minimum width=2.4cm] (ostatus) at (9.4,-15.1) {
+      \textbf{OfferStatus}\\
+      \textit{\{enum\}}
+      \nodepart{second}
+      PENDING\\
+      ACCEPTED\\
+      REJECTED\\
+      EXPIRED
+      \nodepart{third}
+    };
+    \node[umlclass, minimum width=2.7cm] (pstatus) at (12.8,-15.1) {
+      \textbf{PaymentStatus}\\
+      \textit{\{enum\}}
+      \nodepart{second}
+      PENDING, AUTHORIZED\\
+      CAPTURED, REFUNDED\\
+      FAILED
+      \nodepart{third}
+    };
+
+    % ---- Kế thừa (tam giác rỗng hướng về BaseEntity) ----
+    \draw[umlgen] (cust.north) -- (3.5,-2.7) -- (base.south west);
+    \draw[umlgen] (trip.north) -- (7.3,-2.9) -- (base.south);
+    \draw[umlgen] (drv.north) -- (11.1,-2.7) -- (base.south east);
+
+    % ---- Kết hợp ----
+    \draw[umlagg] (cust.south) -- node[lbl, right, pos=0.9]{1} (offer.north);
+    \draw[umlagg] (drv.south) -- node[lbl, left, pos=0.9]{1} (pay.north);
+
+    % ---- Phụ thuộc enum ----
+    \draw[umldep] (trip.south) -- (estatus.north);
+    \draw[umldep] (trip.south) -- (ostatus.north);
+    \draw[umldep] (drv.south east) -- (pstatus.north);
+    \draw[umldep] (drv.south west) -- (dstatus.north);
+  \end{tikzpicture}
+  \caption{Biểu đồ Lớp miền nghiệp vụ với thuộc tính \texttt{version} và các kiểu liệt kê trạng thái}
+  \label{fig:class}
+\end{figure}
+
+Hai điểm thiết kế đáng chú ý trong biểu đồ Lớp:
+
+\begin{itemize}
+  \item \textbf{\texttt{version} nằm ở lớp cơ sở.} Mọi thực thể kế thừa \texttt{BaseEntity} đều có \texttt{version}, nên mọi cập nhật trạng thái đều được bảo vệ bởi Optimistic Locking, không chỉ riêng \texttt{Trip}. Điều này biến tính an toàn đồng thời thành thuộc tính xuyên suốt miền.
+  \item \textbf{\texttt{idempotencyKey} là thuộc tính miền.} \texttt{Trip} và \texttt{PaymentTransaction} đều mang khóa idempotency như một phần dữ liệu nghiệp vụ (ràng buộc duy nhất ở tầng lưu trữ), chứ không phải tham số truyền tạm thời. Nhờ vậy tính ``đúng một lần'' có thể kiểm chứng ở mức dữ liệu.
+\end{itemize}
+
+\section{Tổng kết chương}
+\label{sec:tong_ket_3}
+
+Chương này đã xác lập bộ yêu cầu FR1--FR9 và NFR1--NFR6, dựng biểu đồ Use Case tổng quát với mười ca sử dụng, đặc tả chi tiết ba ca trọng tâm, mô hình hóa luồng hoạt động đầy đủ của nghiệp vụ đặt chuyến (bao gồm vòng mở rộng bán kính và các nhánh ngoại lệ) và xây dựng biểu đồ lớp miền nghiệp vụ. Chương tiếp theo đi sâu vào thiết kế kiến trúc mở rộng và các mô hình hành vi chi tiết.
+
+\end{document}
