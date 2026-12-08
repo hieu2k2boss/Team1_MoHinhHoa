@@ -1,0 +1,94 @@
+[
+  {
+    "shards": 1,
+    "drivers": 2000,
+    "requests": 1200,
+    "throughput_median": 2461.5,
+    "p50_ms": 43.2,
+    "p95_ms": 68.1,
+    "p99_ms_worst": 78.0,
+    "conflicts_blocked": 0,
+    "double_assignments": 0,
+    "successful_trips": 1183,
+    "iterations": [
+      {
+        "throughput": 2461.5,
+        "p50_ms": 43.2,
+        "p95_ms": 68.1,
+        "p99_ms": 78.0,
+        "conflicts_blocked": 0,
+        "double_assignments": 0,
+        "successful_trips": 1183
+      }
+    ]
+  },
+  {
+    "shards": 2,
+    "drivers": 6000,
+    "requests": 3600,
+    "throughput_median": 4743.1,
+    "p50_ms": 174.6,
+    "p95_ms": 314.0,
+    "p99_ms_worst": 331.6,
+    "conflicts_blocked": 0,
+    "double_assignments": 0,
+    "successful_trips": 3553,
+    "iterations": [
+      {
+        "throughput": 4743.1,
+        "p50_ms": 174.6,
+        "p95_ms": 314.0,
+        "p99_ms": 331.6,
+        "conflicts_blocked": 0,
+        "double_assignments": 0,
+        "successful_trips": 3553
+      }
+    ]
+  },
+  {
+    "shards": 4,
+    "drivers": 12000,
+    "requests": 7200,
+    "throughput_median": 8509.7,
+    "p50_ms": 192.2,
+    "p95_ms": 365.6,
+    "p99_ms_worst": 398.7,
+    "conflicts_blocked": 0,
+    "double_assignments": 0,
+    "successful_trips": 7118,
+    "iterations": [
+      {
+        "throughput": 8509.7,
+        "p50_ms": 192.2,
+        "p95_ms": 365.6,
+        "p99_ms": 398.7,
+        "conflicts_blocked": 0,
+        "double_assignments": 0,
+        "successful_trips": 7118
+      }
+    ]
+  },
+  {
+    "shards": 8,
+    "drivers": 24000,
+    "requests": 14400,
+    "throughput_median": 16103.5,
+    "p50_ms": 222.4,
+    "p95_ms": 419.7,
+    "p99_ms_worst": 445.6,
+    "conflicts_blocked": 0,
+    "double_assignments": 0,
+    "successful_trips": 14260,
+    "iterations": [
+      {
+        "throughput": 16103.5,
+        "p50_ms": 222.4,
+        "p95_ms": 419.7,
+        "p99_ms": 445.6,
+        "conflicts_blocked": 0,
+        "double_assignments": 0,
+        "successful_trips": 14260
+      }
+    ]
+  }
+]
