@@ -1,0 +1,89 @@
+\ttl@change@i {\@ne }{chapter}{0.0cm}{\bfseries \vspace {0.3cm}}{{\bfseries \chapappintoc \thecontentslabel .\ }}{}{\titlerule *[0.3pc]{.}\contentspage }\relax 
+\ttl@change@v {chapter}{}{}{}\relax 
+\ttl@change@i {\@ne }{section}{0.0cm}{\vspace {0.3cm}}{\thecontentslabel \ }{}{\titlerule *[0.3pc]{.}\contentspage }\relax 
+\ttl@change@v {section}{}{}{}\relax 
+\ttl@change@i {\@ne }{subsection}{1.0cm}{\vspace {0.3cm}}{\thecontentslabel \ }{}{\titlerule *[0.3pc]{.}\contentspage }\relax 
+\ttl@change@v {subsection}{}{}{}\relax 
+\thispagestyle {empty}
+\contentsline {chapter}{\numberline {1}GIỚI THIỆU BÀI TOÁN}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Bối cảnh và động cơ}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Phát biểu bài toán và câu hỏi nghiên cứu}{2}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Mục tiêu và phạm vi}{2}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Phương pháp thực hiện}{3}{section.1.4}%
+\contentsline {section}{\numberline {1.5}Bố cục báo cáo}{3}{section.1.5}%
+\contentsline {chapter}{\numberline {2}CƠ SỞ LÝ THUYẾT}{4}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Mô hình hóa phần mềm hướng đối tượng với UML 2.5}{4}{section.2.1}%
+\contentsline {subsection}{\numberline {2.1.1}Vai trò của UML trong phân tích thiết kế}{4}{subsection.2.1.1}%
+\contentsline {subsection}{\numberline {2.1.2}Biểu đồ Use Case và đặc tả ca sử dụng}{5}{subsection.2.1.2}%
+\contentsline {subsection}{\numberline {2.1.3}Biểu đồ Hoạt động}{5}{subsection.2.1.3}%
+\contentsline {subsection}{\numberline {2.1.4}Biểu đồ Lớp và thuộc tính phiên bản}{5}{subsection.2.1.4}%
+\contentsline {subsection}{\numberline {2.1.5}Biểu đồ Tuần tự và biểu đồ Máy trạng thái}{5}{subsection.2.1.5}%
+\contentsline {section}{\numberline {2.2}Chỉ mục không gian: Geohash và Uber H3}{5}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}Geohash}{6}{subsection.2.2.1}%
+\contentsline {subsection}{\numberline {2.2.2}Uber H3}{6}{subsection.2.2.2}%
+\contentsline {section}{\numberline {2.3}Kiểm soát đồng thời phân tán}{6}{section.2.3}%
+\contentsline {subsection}{\numberline {2.3.1}Tính nhất quán và các mức độ cô lập}{6}{subsection.2.3.1}%
+\contentsline {subsection}{\numberline {2.3.2}Optimistic Locking}{7}{subsection.2.3.2}%
+\contentsline {subsection}{\numberline {2.3.3}Redis Distributed Lock với SETNX và TTL}{7}{subsection.2.3.3}%
+\contentsline {subsection}{\numberline {2.3.4}Idempotency-Key}{7}{subsection.2.3.4}%
+\contentsline {subsection}{\numberline {2.3.5}Transactional Outbox Pattern}{7}{subsection.2.3.5}%
+\contentsline {subsection}{\numberline {2.3.6}Mô hình hàng đợi và lý thuyết xếp hàng}{7}{subsection.2.3.6}%
+\contentsline {section}{\numberline {2.4}Tổng kết chương}{8}{section.2.4}%
+\contentsline {chapter}{\numberline {3}PHÂN TÍCH YÊU CẦU VÀ MÔ HÌNH HÓA NGHIỆP VỤ}{9}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Phân tích yêu cầu hệ thống}{9}{section.3.1}%
+\contentsline {subsection}{\numberline {3.1.1}Yêu cầu chức năng}{9}{subsection.3.1.1}%
+\contentsline {subsection}{\numberline {3.1.2}Yêu cầu phi chức năng}{9}{subsection.3.1.2}%
+\contentsline {section}{\numberline {3.2}Biểu đồ Use Case tổng quát}{10}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Đặc tả chi tiết ca sử dụng trọng tâm}{11}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}UC02 -- Đặt chuyến xe}{11}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}UC07 -- Nhận / Từ chối yêu cầu cuốc}{13}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}UC05 -- Thanh toán chuyến đi}{13}{subsection.3.3.3}%
+\contentsline {section}{\numberline {3.4}Biểu đồ Hoạt động luồng đặt chuyến}{13}{section.3.4}%
+\contentsline {section}{\numberline {3.5}Biểu đồ Lớp miền nghiệp vụ}{13}{section.3.5}%
+\contentsline {section}{\numberline {3.6}Tổng kết chương}{13}{section.3.6}%
+\contentsline {chapter}{\numberline {4}THIẾT KẾ KIẾN TRÚC MỞ RỘNG VÀ MÔ HÌNH HÀNH VI}{16}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Nguyên tắc thiết kế kiến trúc}{16}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Biểu đồ Triển khai trên Kubernetes}{16}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Biểu đồ Tuần tự: điều phối thời gian thực và khóa SETNX}{18}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Biểu đồ Máy trạng thái vòng đời chuyến đi}{20}{section.4.4}%
+\contentsline {section}{\numberline {4.5}Tổng kết chương}{20}{section.4.5}%
+\contentsline {chapter}{\numberline {5}PHÂN TÍCH TÍNH CHẤT HỆ THỐNG VÀ THỰC NGHIỆM MÔ PHỎNG}{23}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Mô hình hình thức và các bất biến an toàn}{23}{section.5.1}%
+\contentsline {subsection}{\numberline {5.1.1}Trạng thái, khóa và quan hệ chuyển dịch}{23}{subsection.5.1.1}%
+\contentsline {subsection}{\numberline {5.1.2}Ba bất biến cần chứng minh}{23}{subsection.5.1.2}%
+\contentsline {section}{\numberline {5.2}Kịch bản 1 -- Hai yêu cầu tranh một tài xế gần nhất}{24}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Kịch bản 2 -- Khách hủy đồng thời với tài xế nhận chuyến}{24}{section.5.3}%
+\contentsline {section}{\numberline {5.4}Kịch bản 3 -- Tài xế mất kết nối hoặc timeout offer}{25}{section.5.4}%
+\contentsline {section}{\numberline {5.5}Chứng minh không deadlock và bảo đảm tiến triển}{25}{section.5.5}%
+\contentsline {section}{\numberline {5.6}Thiết kế thực nghiệm mô phỏng}{26}{section.5.6}%
+\contentsline {subsection}{\numberline {5.6.1}Mô hình hàng đợi và tham số}{26}{subsection.5.6.1}%
+\contentsline {subsection}{\numberline {5.6.2}Cấu hình và cách đo}{26}{subsection.5.6.2}%
+\contentsline {section}{\numberline {5.7}Kết quả mô phỏng và phân tích}{27}{section.5.7}%
+\contentsline {subsection}{\numberline {5.7.1}Thông lượng và khả năng mở rộng}{27}{subsection.5.7.1}%
+\contentsline {subsection}{\numberline {5.7.2}Độ trễ}{29}{subsection.5.7.2}%
+\contentsline {subsection}{\numberline {5.7.3}An toàn đồng thời}{29}{subsection.5.7.3}%
+\contentsline {subsection}{\numberline {5.7.4}Tổng hợp đối chiếu SLO}{29}{subsection.5.7.4}%
+\contentsline {section}{\numberline {5.8}Thảo luận và hạn chế}{29}{section.5.8}%
+\contentsline {section}{\numberline {5.9}Tổng kết chương}{30}{section.5.9}%
+\contentsline {chapter}{\numberline {6}KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}{31}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Kết quả đạt được}{31}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Đóng góp chính}{31}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Hạn chế}{32}{section.6.3}%
+\contentsline {section}{\numberline {6.4}Hướng phát triển}{33}{section.6.4}%
+\contentsline {section}{\numberline {6.5}Kết luận}{33}{section.6.5}%
+\contentsline {chapter}{TÀI LIỆU THAM KHẢO}{34}{section*.28}%
+\contentsline {chapter}{PHỤ LỤC}{35}{section*.31}%
+\renewcommand {\chapappintoc }{PHỤ LỤC }
+\contentsline {chapter}{\numberline {A}ĐẶC TẢ CA SỬ DỤNG VÀ LUỒNG SỰ KIỆN KAFKA/API}{36}{appendix.A}%
+\contentsline {section}{\numberline {A.1}Đặc tả đầy đủ các ca sử dụng UC01--UC10}{36}{section.A.1}%
+\contentsline {subsection}{\numberline {A.1.1}UC03 -- Hủy chuyến}{38}{subsection.A.1.1}%
+\contentsline {subsection}{\numberline {A.1.2}UC06 -- Cập nhật vị trí GPS}{38}{subsection.A.1.2}%
+\contentsline {subsection}{\numberline {A.1.3}UC08 -- Cập nhật trạng thái chuyến}{38}{subsection.A.1.3}%
+\contentsline {section}{\numberline {A.2}Danh mục sự kiện Kafka}{38}{section.A.2}%
+\contentsline {section}{\numberline {A.3}Hợp đồng API chính}{38}{section.A.3}%
+\contentsline {chapter}{\numberline {B}BẢNG PHÂN CÔNG CÔNG VIỆC NHÓM 1}{40}{appendix.B}%
+\contentsline {section}{\numberline {B.1}Nguyên tắc phối hợp}{40}{section.B.1}%
+\contentsline {section}{\numberline {B.2}Bảng phân công công việc}{40}{section.B.2}%
+\contentsline {section}{\numberline {B.3}Ma trận phản biện chéo}{40}{section.B.3}%
+\contentsline {section}{\numberline {B.4}Tiến độ thực hiện}{40}{section.B.4}%
+\contentsfinish 

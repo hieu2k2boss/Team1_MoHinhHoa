@@ -40,98 +40,97 @@ Hình~\ref{fig:usecase} trình bày biểu đồ Use Case tổng quát với nă
 
 \begin{figure}[!htbp]
   \centering
-  \begin{tikzpicture}[scale=0.95, transform shape]
-    % ---- Actor Khách hàng ----
-    \begin{scope}[shift={(0.6,0)}]
-      \node[umlactorhead] (cHead) at (0,8.45) {};
-      \draw[hustnavy, thick] (cHead.south) -- ++(0,-0.28);
+  \begin{tikzpicture}[scale=0.90, transform shape]
+    % ---- Actor cột trái ----
+    \begin{scope}[shift={(0.4,0)}]
+      \node[umlactorhead] (cHead) at (0,8.9) {};
+      \draw[hustnavy, thick] (cHead.south) -- ++(0,-0.28) coordinate (cMid);
       \draw[hustnavy, thick] ($(cHead.south)+(0,-0.09)$) -- ++(-0.17,-0.13);
       \draw[hustnavy, thick] ($(cHead.south)+(0,-0.09)$) -- ++(0.17,-0.13);
-      \draw[hustnavy, thick] ($(cHead.south)+(0,-0.28)$) -- ++(-0.15,-0.24);
-      \draw[hustnavy, thick] ($(cHead.south)+(0,-0.28)$) -- ++(0.15,-0.24);
-      \node[font=\scriptsize\bfseries, align=center] at (0,7.42) {Khách hàng};
+      \draw[hustnavy, thick] (cMid) -- ++(-0.15,-0.24);
+      \draw[hustnavy, thick] (cMid) -- ++(0.15,-0.24);
+      \node[font=\scriptsize\bfseries, align=center] at (0,7.85) {Khách hàng};
     \end{scope}
-    % ---- Actor Tài xế ----
-    \begin{scope}[shift={(0.6,0)}]
-      \node[umlactorhead] (dHead) at (0,5.75) {};
-      \draw[hustnavy, thick] (dHead.south) -- ++(0,-0.28);
+
+    \begin{scope}[shift={(0.4,0)}]
+      \node[umlactorhead] (dHead) at (0,5.2) {};
+      \draw[hustnavy, thick] (dHead.south) -- ++(0,-0.28) coordinate (dMid);
       \draw[hustnavy, thick] ($(dHead.south)+(0,-0.09)$) -- ++(-0.17,-0.13);
       \draw[hustnavy, thick] ($(dHead.south)+(0,-0.09)$) -- ++(0.17,-0.13);
-      \draw[hustnavy, thick] ($(dHead.south)+(0,-0.28)$) -- ++(-0.15,-0.24);
-      \draw[hustnavy, thick] ($(dHead.south)+(0,-0.28)$) -- ++(0.15,-0.24);
-      \node[font=\scriptsize\bfseries, align=center] at (0,4.72) {Tài xế};
+      \draw[hustnavy, thick] (dMid) -- ++(-0.15,-0.24);
+      \draw[hustnavy, thick] (dMid) -- ++(0.15,-0.24);
+      \node[font=\scriptsize\bfseries, align=center] at (0,4.15) {Tài xế};
     \end{scope}
 
     % ---- Khung hệ thống ----
-    \node[umlsystem, minimum width=9.4cm, minimum height=9.5cm] (sys) at (7.1,4.7) {};
-    \node[font=\small\bfseries, anchor=north] at (7.1,9.35)
+    \node[umlsystem, minimum width=9.8cm, minimum height=10.4cm] (sys) at (7.3,5.0) {};
+    \node[font=\small\bfseries, anchor=north] at (7.3,10.05)
       {Hệ thống điều phối đặt xe và giao hàng};
 
     % ---- Use cases cột trái ----
-    \node[usecase] (uc01) at (4.6,8.25) {UC01\\Đăng ký / Đăng nhập};
-    \node[usecase] (uc02) at (4.6,6.85) {UC02\\Đặt chuyến xe};
-    \node[usecase] (uc03) at (4.6,5.50) {UC03\\Hủy chuyến};
-    \node[usecase] (uc04) at (4.6,4.15) {UC04\\Theo dõi chuyến\\thời gian thực};
+    \node[usecase] (uc01) at (4.7,8.85) {UC01\\Đăng ký / Đăng nhập};
+    \node[usecase] (uc02) at (4.7,7.30) {UC02\\Đặt chuyến xe};
+    \node[usecase] (uc03) at (4.7,5.75) {UC03\\Hủy chuyến};
+    \node[usecase] (uc04) at (4.7,4.20) {UC04\\Theo dõi chuyến\\thời gian thực};
+    \node[usecase, minimum width=3.2cm] (uc05) at (4.7,1.45) {UC05\\Thanh toán chuyến đi};
 
     % ---- Use cases cột phải ----
-    \node[usecase] (uc06) at (9.5,8.25) {UC06\\Cập nhật vị trí GPS};
-    \node[usecase] (uc07) at (9.5,6.85) {UC07\\Nhận / Từ chối\\yêu cầu cuốc};
-    \node[usecase] (uc08) at (9.5,5.50) {UC08\\Cập nhật trạng thái\\chuyến};
-    \node[usecase] (uc10) at (9.5,4.15) {UC10\\Giám sát \& cấu hình\\mở rộng};
-
-    % ---- Use cases hàng dưới ----
-    \node[usecase, minimum width=3.3cm] (uc05) at (4.9,1.70) {UC05\\Thanh toán chuyến đi};
-    \node[usecase, minimum width=4.3cm, minimum height=1.3cm] (uc09) at (9.6,1.70)
+    \node[usecase] (uc06) at (9.8,8.85) {UC06\\Cập nhật vị trí GPS};
+    \node[usecase] (uc07) at (9.8,7.10) {UC07\\Nhận / Từ chối\\yêu cầu cuốc};
+    \node[usecase] (uc08) at (9.8,5.35) {UC08\\Cập nhật trạng thái\\chuyến};
+    \node[usecase] (uc10) at (9.8,3.60) {UC10\\Giám sát \& cấu hình\\mở rộng};
+    \node[usecase, minimum width=4.3cm, minimum height=1.25cm] (uc09) at (9.8,1.45)
       {UC09\\Ghép cặp tài xế -- chuyến\\tự động (Dispatch \& Lock)};
 
-    % ---- Actor phải ----
-    \begin{scope}[shift={(13.9,0)}]
-      \node[umlactorhead] (aHead) at (0,8.05) {};
-      \draw[hustnavy, thick] (aHead.south) -- ++(0,-0.28);
+    % ---- Actor cột phải ----
+    \begin{scope}[shift={(14.4,0)}]
+      \node[umlactorhead] (aHead) at (0,3.85) {};
+      \draw[hustnavy, thick] (aHead.south) -- ++(0,-0.28) coordinate (aMid);
       \draw[hustnavy, thick] ($(aHead.south)+(0,-0.09)$) -- ++(-0.17,-0.13);
       \draw[hustnavy, thick] ($(aHead.south)+(0,-0.09)$) -- ++(0.17,-0.13);
-      \draw[hustnavy, thick] ($(aHead.south)+(0,-0.28)$) -- ++(-0.15,-0.24);
-      \draw[hustnavy, thick] ($(aHead.south)+(0,-0.28)$) -- ++(0.15,-0.24);
-      \node[font=\scriptsize\bfseries, align=center] at (0,7.02) {Quản trị viên};
+      \draw[hustnavy, thick] (aMid) -- ++(-0.15,-0.24);
+      \draw[hustnavy, thick] (aMid) -- ++(0.15,-0.24);
+      \node[font=\scriptsize\bfseries, align=center] at (0,2.80) {Quản trị viên};
 
-      \node[umlactorhead] (pHead) at (0,4.05) {};
-      \draw[hustnavy, thick] (pHead.south) -- ++(0,-0.28);
+      \node[umlactorhead] (pHead) at (0,7.25) {};
+      \draw[hustnavy, thick] (pHead.south) -- ++(0,-0.28) coordinate (pMid);
       \draw[hustnavy, thick] ($(pHead.south)+(0,-0.09)$) -- ++(-0.17,-0.13);
       \draw[hustnavy, thick] ($(pHead.south)+(0,-0.09)$) -- ++(0.17,-0.13);
-      \draw[hustnavy, thick] ($(pHead.south)+(0,-0.28)$) -- ++(-0.15,-0.24);
-      \draw[hustnavy, thick] ($(pHead.south)+(0,-0.28)$) -- ++(0.15,-0.24);
-      \node[font=\scriptsize\bfseries, align=center] at (0.3,3.02) {Cổng thanh toán};
+      \draw[hustnavy, thick] (pMid) -- ++(-0.15,-0.24);
+      \draw[hustnavy, thick] (pMid) -- ++(0.15,-0.24);
+      \node[font=\scriptsize\bfseries, align=center] at (0,6.20) {Cổng\\thanh toán};
 
-      \node[umlactorhead] (mHead) at (0,1.35) {};
-      \draw[hustnavy, thick] (mHead.south) -- ++(0,-0.28);
+      \node[umlactorhead] (mHead) at (0,1.65) {};
+      \draw[hustnavy, thick] (mHead.south) -- ++(0,-0.28) coordinate (mMid);
       \draw[hustnavy, thick] ($(mHead.south)+(0,-0.09)$) -- ++(-0.17,-0.13);
       \draw[hustnavy, thick] ($(mHead.south)+(0,-0.09)$) -- ++(0.17,-0.13);
-      \draw[hustnavy, thick] ($(mHead.south)+(0,-0.28)$) -- ++(-0.15,-0.24);
-      \draw[hustnavy, thick] ($(mHead.south)+(0,-0.28)$) -- ++(0.15,-0.24);
-      \node[font=\scriptsize\bfseries, align=center] at (0.3,0.32) {Dịch vụ\\bản đồ/H3};
+      \draw[hustnavy, thick] (mMid) -- ++(-0.15,-0.24);
+      \draw[hustnavy, thick] (mMid) -- ++(0.15,-0.24);
+      \node[font=\scriptsize\bfseries, align=center] at (0,0.55) {Dịch vụ\\bản đồ/H3};
     \end{scope}
 
-    % ---- Liên kết ----
-    \draw[umledge] (1.2,8.55) -- (uc01.west);
-    \draw[umledge] (1.2,8.10) -- (uc02.west);
-    \draw[umledge] (1.2,5.90) -- (uc03.west);
-    \draw[umledge] (1.2,5.60) -- (uc04.west);
-    \draw[umledge] (1.2,5.20) -- (uc07.west);
+    % ---- Liên kết Khách hàng ----
+    \draw[umledge] (0.95,8.75) -- (uc01.west);
+    \draw[umledge] (0.95,8.55) -- (uc02.west);
+    \draw[umledge] (0.95,8.35) -- (uc03.west);
+    \draw[umledge] (0.95,8.15) -- (uc04.west);
+    \draw[umledge] (0.95,7.95) -- (uc05.west);
 
-    \draw[umledge] (13.3,7.75) -- (uc10.east);
-    \draw[umledge] (13.3,3.75) -- (uc05.east);
-    \draw[umledge] (13.3,1.05) -- (uc09.east);
+    % ---- Liên kết Tài xế (luồn gọn sang phải qua khe trống) ----
+    \draw[umledge] (0.95,5.15) -- ++(1.1,0) |- (uc01.south west);
+    \draw[umledge] (0.95,4.95) -- ++(1.3,0) |- (uc06.west);
+    \draw[umledge] (0.95,4.75) -- ++(1.5,0) |- (uc07.west);
+    \draw[umledge] (0.95,4.55) -- ++(1.7,0) |- (uc08.west);
 
-    \draw[umledge] (1.2,5.05) -- (uc06.west);
-    \draw[umledge] (1.2,4.80) -- (uc08.west);
+    % ---- Liên kết Actor phải ----
+    \draw[umledge] (13.85,3.60) -- (uc10.east);
+    \draw[umledge] (13.85,1.45) -- (uc09.east);
+    \draw[umledge] (13.85,7.00) -- ++(-1.5,0) |- (uc05.east);
 
-    % ---- include ----
-    \draw[umldep] (uc02.south) -- (uc09.north west);
-    \node[lbl, fill=white, inner sep=1pt] at (6.15,3.35) {\texttt{include}};
-    \draw[umldep] (uc07.south) -- (uc09.north);
-    \node[lbl, fill=white, inner sep=1pt] at (9.55,3.20) {\texttt{include}};
-    \draw[umldep] (uc04.east) -- (uc06.south west);
-    \node[lbl, fill=white, inner sep=1pt] at (6.55,5.95) {\texttt{include}};
+    % ---- Quan hệ include ----
+    \draw[umldep] (uc02.south east) -- node[lbl, fill=umlfill!30, inner sep=1.5pt, pos=0.45]{\texttt{<<include>>}} (uc09.north west);
+    \draw[umldep] (uc07.south) -- node[lbl, fill=umlfill!30, inner sep=1.5pt, pos=0.65]{\texttt{<<include>>}} (uc09.north);
+    \draw[umldep] (uc04.east) -- node[lbl, fill=umlfill!30, inner sep=1.5pt, pos=0.42]{\texttt{<<include>>}} (uc06.south west);
   \end{tikzpicture}
   \caption{Biểu đồ Use Case tổng quát của hệ thống điều phối (UC01--UC10)}
   \label{fig:usecase}
@@ -260,76 +259,76 @@ Hình~\ref{fig:activity} mô hình hóa luồng hoạt động đầy đủ củ
 
 \begin{figure}[!htbp]
   \centering
-  \begin{tikzpicture}[scale=0.78, transform shape,
+  \begin{tikzpicture}[scale=0.73, transform shape,
       every node/.append style={font=\scriptsize}]
-    % trục chính
+    % Trục chính
     \node[initstate] (s) at (0,0) {};
-    \node[state, minimum width=4.5cm] (n1) at (0,-1.30)
+    \node[state, minimum width=4.6cm] (n1) at (0,-1.30)
       {Khách nhập điểm đón/đến\\+ \texttt{Idempotency-Key}};
-    \node[state, minimum width=4.9cm] (n2) at (0,-2.90)
+    \node[state, minimum width=4.9cm] (n2) at (0,-2.95)
       {API Gateway: JWT, rate-limit,\\kiểm tra Idempotency-Key};
     \node[diamond, draw=hustnavy, thick, fill=umlfill, aspect=1.7,
-          align=center, inner sep=1pt] (d1) at (0,-4.55)
+          align=center, inner sep=1pt] (d1) at (0,-4.70)
       {\scriptsize Khóa đã\\xử lý?};
-    \node[state, minimum width=4.9cm] (n3) at (0,-6.35)
+    \node[state, minimum width=4.9cm] (n3) at (0,-6.65)
       {Trip Service: \texttt{INSERT trip}\\(CREATED, version=0)\\ + \texttt{INSERT outbox}};
-    \node[state, minimum width=4.9cm] (n4) at (0,-8.05)
+    \node[state, minimum width=4.9cm] (n4) at (0,-8.45)
       {Outbox relay $\rightarrow$ Kafka:\\ \texttt{TripCreatedEvent}};
-    \node[state, minimum width=4.5cm] (n5) at (0,-9.60)
+    \node[state, minimum width=4.6cm] (n5) at (0,-10.20)
       {Dispatch: mở vòng $r=1$\\(bán kính 1,5 km)};
     \node[diamond, draw=hustnavy, thick, fill=umlfill, aspect=1.6,
-          align=center, inner sep=1pt] (d2) at (0,-11.20)
+          align=center, inner sep=1pt] (d2) at (0,-12.10)
       {\scriptsize Có tài xế rảnh\\trong bán kính?};
-    \node[state, minimum width=4.9cm] (n6) at (0,-12.95)
+    \node[state, minimum width=4.9cm] (n6) at (0,-14.15)
       {\texttt{SETNX lock:driver:\{id\}}\\TTL = 15 giây};
     \node[diamond, draw=hustnavy, thick, fill=umlfill, aspect=1.6,
-          align=center, inner sep=1pt] (d3) at (0,-14.60)
+          align=center, inner sep=1pt] (d3) at (0,-16.05)
       {\scriptsize Giành được\\khóa?};
-    \node[state, minimum width=4.9cm] (n7) at (0,-16.35)
+    \node[state, minimum width=4.9cm] (n7) at (0,-17.95)
       {WebSocket đẩy \texttt{DispatchOffer}\\tới Driver App};
     \node[diamond, draw=hustnavy, thick, fill=umlfill, aspect=1.5,
-          align=center, inner sep=1pt] (d4) at (0,-18.05)
+          align=center, inner sep=1pt] (d4) at (0,-19.85)
       {\scriptsize Phản hồi\\trong 15 s?};
-    \node[state, minimum width=4.9cm] (n8) at (0,-19.85)
+    \node[state, minimum width=4.9cm] (n8) at (0,-21.85)
       {Nhận: \texttt{SETNX lock:trip}\\ + \texttt{UPDATE trip}\\\texttt{WHERE version = ?}};
     \node[diamond, draw=hustnavy, thick, fill=umlfill, aspect=1.6,
-          align=center, inner sep=1pt] (d5) at (0,-21.60)
+          align=center, inner sep=1pt] (d5) at (0,-23.75)
       {\scriptsize version\\khớp?};
-    \node[state, minimum width=4.9cm] (n9) at (0,-23.35)
+    \node[state, minimum width=4.9cm] (n9) at (0,-25.65)
       {\texttt{status = DRIVER\_ASSIGNED}\\thông báo Khách + Tài xế};
-    \node[finalstate] (e1) at (0,-24.70) {};
+    \node[finalstate] (e1) at (0,-27.05) {};
 
-    % idempotent (phải)
-    \node[state, minimum width=3.0cm] (i1) at (5.3,-4.55)
+    % Nhánh Idempotent (phải)
+    \node[state, minimum width=3.1cm] (i1) at (5.6,-4.70)
       {Trả kết quả cũ};
-    \node[finalstate] (e2) at (5.3,-5.75) {};
+    \node[finalstate] (e2) at (5.6,-5.95) {};
 
-    % mở rộng vòng
-    \node[state, minimum width=2.4cm] (r1) at (5.3,-11.20)
+    % Nhánh Mở rộng vòng (phải ngoài)
+    \node[state, minimum width=2.4cm] (r1) at (6.4,-12.10)
       {$r \leftarrow r{+}1$};
     \node[diamond, draw=hustnavy, thick, fill=umlfill, aspect=1.5,
-          align=center, inner sep=1pt] (d6) at (9.0,-11.20)
+          align=center, inner sep=1pt] (d6) at (10.3,-12.10)
       {\scriptsize $r \le 3$?};
-    \node[state, minimum width=3.4cm] (r2) at (9.0,-12.95)
+    \node[state, minimum width=3.3cm] (r2) at (10.3,-14.15)
       {CANCELLED\\(hết vòng)};
-    \node[finalstate] (e3) at (9.0,-14.05) {};
+    \node[finalstate] (e3) at (10.3,-15.35) {};
 
-    % tranh chấp khóa
-    \node[state, minimum width=3.3cm] (r3) at (6.2,-14.60)
+    % Nhánh Tranh chấp khóa
+    \node[state, minimum width=3.5cm] (r3) at (5.8,-16.05)
       {Loại ứng viên,\\chọn tài xế kế};
 
-    % từ chối / timeout
-    \node[state, minimum width=3.2cm] (t1) at (-5.9,-18.05)
+    % Nhánh Từ chối (trái) / Timeout (phải)
+    \node[state, minimum width=3.4cm] (t1) at (-5.8,-19.85)
       {Từ chối: \texttt{DEL driver}\\chọn kế tiếp};
-    \node[state, minimum width=3.2cm] (t2) at (6.2,-18.05)
+    \node[state, minimum width=3.5cm] (t2) at (6.4,-19.85)
       {Timeout: \texttt{DEL driver}\\chuyển vòng};
 
-    % hủy đồng thời
-    \node[state, minimum width=3.5cm] (x1) at (6.4,-21.60)
+    % Nhánh Hủy đồng thời
+    \node[state, minimum width=3.7cm] (x1) at (6.4,-23.75)
       {Khách hủy thắng:\\giải phóng tài xế};
-    \node[finalstate] (e4) at (6.4,-22.80) {};
+    \node[finalstate] (e4) at (6.4,-25.00) {};
 
-    % nối
+    % Các đường nối
     \draw[umledge] (s) -- (n1);
     \draw[umledge] (n1) -- (n2);
     \draw[umledge] (n2) -- (d1);
@@ -339,22 +338,27 @@ Hình~\ref{fig:activity} mô hình hóa luồng hoạt động đầy đủ củ
     \draw[umledge] (n3) -- (n4);
     \draw[umledge] (n4) -- (n5);
     \draw[umledge] (n5) -- (d2);
+
     \draw[umledge] (d2.south) -- node[lbl, right]{có} (n6.north);
-    \draw[umledge] (d2.east) -- node[lbl, above]{không} (r1.west);
+    \draw[umledge] (d2.east) -- node[lbl, above, pos=0.35]{không} (r1.west);
     \draw[umledge] (r1) -- (d6);
     \draw[umledge] (d6.south) -- node[lbl, right]{không} (r2.north);
     \draw[umledge] (r2) -- (e3);
-    \draw[umledge] (d6.north) |- (5.0,-9.60) -- (n5.east);
-    \node[lbl, fill=white, inner sep=1pt] at (7.0,-9.25) {có};
+    \draw[umledge, rounded corners=4pt] (d6.north) |- node[lbl, right, pos=0.25]{có} (n5.east);
+
     \draw[umledge] (n6) -- (d3);
     \draw[umledge] (d3.east) -- node[lbl, above]{không} (r3.west);
-    \draw[umledge] (r3.north) |- (2.2,-11.20) -- (d2.east);
+    \draw[umledge, rounded corners=4pt] (r3.north) -- ++(0,1.2) -| (3.2,-12.10) -- (d2.east);
+
     \draw[umledge] (d3.south) -- node[lbl, right]{có} (n7.north);
     \draw[umledge] (n7) -- (d4);
+
     \draw[umledge] (d4.west) -- node[lbl, above]{từ chối} (t1.east);
-    \draw[umledge] (t1.north) |- (-2.4,-12.95) -- (n6.west);
+    \draw[umledge, rounded corners=4pt] (t1.north) |- (n6.west);
+
     \draw[umledge] (d4.east) -- node[lbl, above]{timeout} (t2.west);
-    \draw[umledge] (t2.north) |- (4.2,-11.20) -- (r1.south);
+    \draw[umledge] (t2.north) -- (r1.south);
+
     \draw[umledge] (d4.south) -- node[lbl, right]{nhận} (n8.north);
     \draw[umledge] (n8) -- (d5);
     \draw[umledge] (d5.east) -- node[lbl, above]{không} (x1.west);
@@ -373,10 +377,10 @@ Hình~\ref{fig:class} trình bày biểu đồ Lớp miền nghiệp vụ. Năm 
 
 \begin{figure}[!htbp]
   \centering
-  \begin{tikzpicture}[scale=0.86, transform shape]
+  \begin{tikzpicture}[scale=0.84, transform shape]
 
     % ---- BaseEntity ----
-    \node[umlclass] (base) at (7.3,-0.9) {
+    \node[umlclass] (base) at (7.5,-0.8) {
       \textbf{BaseEntity}\\
       \rule{2.9cm}{0.3pt}
       \nodepart{second}
@@ -389,7 +393,7 @@ Hình~\ref{fig:class} trình bày biểu đồ Lớp miền nghiệp vụ. Năm 
     };
 
     % ---- Customer ----
-    \node[umlclass] (cust) at (1.8,-5.3) {
+    \node[umlclass] (cust) at (1.6,-5.8) {
       \textbf{Customer}\\
       \rule{2.9cm}{0.3pt}
       \nodepart{second}
@@ -403,7 +407,7 @@ Hình~\ref{fig:class} trình bày biểu đồ Lớp miền nghiệp vụ. Năm 
     };
 
     % ---- Trip ----
-    \node[umlclasswide] (trip) at (7.3,-5.7) {
+    \node[umlclasswide] (trip) at (7.5,-6.1) {
       \textbf{Trip}\\
       \rule{4.8cm}{0.3pt}
       \nodepart{second}
@@ -420,7 +424,7 @@ Hình~\ref{fig:class} trình bày biểu đồ Lớp miền nghiệp vụ. Năm 
     };
 
     % ---- Driver ----
-    \node[umlclass] (drv) at (12.8,-5.3) {
+    \node[umlclass] (drv) at (13.4,-5.8) {
       \textbf{Driver}\\
       \rule{2.9cm}{0.3pt}
       \nodepart{second}
@@ -436,7 +440,7 @@ Hình~\ref{fig:class} trình bày biểu đồ Lớp miền nghiệp vụ. Năm 
     };
 
     % ---- DispatchOffer ----
-    \node[umlclass] (offer) at (1.8,-10.4) {
+    \node[umlclass] (offer) at (1.6,-11.4) {
       \textbf{DispatchOffer}\\
       \rule{2.9cm}{0.3pt}
       \nodepart{second}
@@ -452,7 +456,7 @@ Hình~\ref{fig:class} trình bày biểu đồ Lớp miền nghiệp vụ. Năm 
     };
 
     % ---- PaymentTransaction ----
-    \node[umlclass] (pay) at (12.8,-10.4) {
+    \node[umlclass] (pay) at (13.4,-11.4) {
       \textbf{PaymentTransaction}\\
       \rule{2.9cm}{0.3pt}
       \nodepart{second}
@@ -467,7 +471,7 @@ Hình~\ref{fig:class} trình bày biểu đồ Lớp miền nghiệp vụ. Năm 
     };
 
     % ---- Enums ----
-    \node[umlclass, minimum width=2.9cm] (estatus) at (1.8,-15.1) {
+    \node[umlclass, minimum width=2.9cm] (estatus) at (1.8,-16.4) {
       \textbf{TripStatus}\\
       \textit{\{enum\}}
       \nodepart{second}
@@ -478,7 +482,7 @@ Hình~\ref{fig:class} trình bày biểu đồ Lớp miền nghiệp vụ. Năm 
       COMPLETED, CANCELLED
       \nodepart{third}
     };
-    \node[umlclass, minimum width=2.4cm] (dstatus) at (5.2,-15.1) {
+    \node[umlclass, minimum width=2.4cm] (dstatus) at (5.6,-16.4) {
       \textbf{DriverStatus}\\
       \textit{\{enum\}}
       \nodepart{second}
@@ -488,7 +492,7 @@ Hình~\ref{fig:class} trình bày biểu đồ Lớp miền nghiệp vụ. Năm 
       SUSPENDED
       \nodepart{third}
     };
-    \node[umlclass, minimum width=2.4cm] (ostatus) at (9.4,-15.1) {
+    \node[umlclass, minimum width=2.4cm] (ostatus) at (9.4,-16.4) {
       \textbf{OfferStatus}\\
       \textit{\{enum\}}
       \nodepart{second}
@@ -498,7 +502,7 @@ Hình~\ref{fig:class} trình bày biểu đồ Lớp miền nghiệp vụ. Năm 
       EXPIRED
       \nodepart{third}
     };
-    \node[umlclass, minimum width=2.7cm] (pstatus) at (12.8,-15.1) {
+    \node[umlclass, minimum width=2.7cm] (pstatus) at (13.2,-16.4) {
       \textbf{PaymentStatus}\\
       \textit{\{enum\}}
       \nodepart{second}
@@ -508,20 +512,22 @@ Hình~\ref{fig:class} trình bày biểu đồ Lớp miền nghiệp vụ. Năm 
       \nodepart{third}
     };
 
-    % ---- Kế thừa (tam giác rỗng hướng về BaseEntity) ----
-    \draw[umlgen] (cust.north) -- (3.5,-2.7) -- (base.south west);
-    \draw[umlgen] (trip.north) -- (7.3,-2.9) -- (base.south);
-    \draw[umlgen] (drv.north) -- (11.1,-2.7) -- (base.south east);
+    % ---- Kế thừa (bus line sạch sẽ) ----
+    \coordinate (genbus) at (7.5,-3.25);
+    \draw[umlgen] (genbus) -- (base.south);
+    \draw[hustnavy, thick] (cust.north) |- (genbus);
+    \draw[hustnavy, thick] (trip.north) -- (genbus);
+    \draw[hustnavy, thick] (drv.north) |- (genbus);
 
     % ---- Kết hợp ----
-    \draw[umlagg] (cust.south) -- node[lbl, right, pos=0.9]{1} (offer.north);
-    \draw[umlagg] (drv.south) -- node[lbl, left, pos=0.9]{1} (pay.north);
+    \draw[umlagg] (cust.south) -- node[lbl, right, pos=0.82]{1} (offer.north);
+    \draw[umlagg] (drv.south) -- node[lbl, left, pos=0.82]{1} (pay.north);
 
-    % ---- Phụ thuộc enum ----
-    \draw[umldep] (trip.south) -- (estatus.north);
-    \draw[umldep] (trip.south) -- (ostatus.north);
-    \draw[umldep] (drv.south east) -- (pstatus.north);
-    \draw[umldep] (drv.south west) -- (dstatus.north);
+    % ---- Phụ thuộc enum (đi qua hành lang y = -14.2) ----
+    \draw[umldep, rounded corners=3pt] (trip.south west) -- ++(0,-4.4) -| (estatus.north);
+    \draw[umldep, rounded corners=3pt] (trip.south east) -- ++(0,-4.4) -| (ostatus.north);
+    \draw[umldep, rounded corners=3pt] (drv.south west) -- ++(-0.5,-1.2) |- (5.6,-14.4) -- (dstatus.north);
+    \draw[umldep, rounded corners=3pt] (pay.south) -- (pstatus.north);
   \end{tikzpicture}
   \caption{Biểu đồ Lớp miền nghiệp vụ với thuộc tính \texttt{version} và các kiểu liệt kê trạng thái}
   \label{fig:class}

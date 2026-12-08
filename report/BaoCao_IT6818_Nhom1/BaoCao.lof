@@ -1,0 +1,18 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Biểu đồ Use Case tổng quát của hệ thống điều phối (UC01--UC10)}}{10}{figure.caption.8}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Biểu đồ Hoạt động luồng đặt chuyến: kiểm tra idempotency, vòng mở rộng bán kính, khóa phân tán và các nhánh ngoại lệ}}{14}{figure.caption.13}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Biểu đồ Lớp miền nghiệp vụ với thuộc tính \texttt {version} và các kiểu liệt kê trạng thái}}{15}{figure.caption.14}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Biểu đồ Triển khai: kiến trúc mở rộng ngang trên Kubernetes với HPA, Kafka, Redis Cluster và PostgreSQL phân mảnh}}{17}{figure.caption.16}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Biểu đồ Tuần tự: luồng điều phối thời gian thực với khóa SETNX 15 giây, ba nhánh phản hồi và cập nhật trạng thái}}{19}{figure.caption.17}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Biểu đồ Máy trạng thái vòng đời chuyến đi với sự kiện, guard condition và hành động}}{20}{figure.caption.19}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Đánh giá khả năng mở rộng ngang của Dispatch Service: (a) thông lượng, (b) độ trễ p50/p95/p99 so với SLO, (c) xung đột bị chặn và ghép trùng, (d) hiệu quả mỗi Pod}}{28}{figure.caption.24}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Đánh đổi thông lượng và độ trễ p99 khi mở rộng ngang; mọi cấu hình nằm dưới ngưỡng SLO 2 giây}}{28}{figure.caption.25}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsfinish 
+\contentsfinish 

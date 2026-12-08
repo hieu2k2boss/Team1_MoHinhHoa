@@ -1,0 +1,273 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated as
+% required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+\datalist[entry]{none/global//global/global/global}
+  \entry{uber2017realtime}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=U}{%
+         family={{Uber Engineering}},
+         familyi={U\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{U1}
+    \strng{fullhash}{U1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{howpublished}{\url{https://www.uber.com/blog/engineering/}}
+    \field{note}{Truy cập tháng 11/2026}
+    \field{title}{{Real-Time Geospatial Indexing} and {Dispatch} at Scale}
+    \field{year}{2017}
+  \endentry
+
+  \entry{kleppmann2017designing}{book}{}{}
+    \name{author}{1}{}{%
+      {{hash=KM}{%
+         family={Kleppmann},
+         familyi={K\bibinitperiod},
+         given={Martin},
+         giveni={M\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {O'Reilly Media}%
+    }
+    \strng{namehash}{KM1}
+    \strng{fullhash}{KM1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{isbn}{978-1449373320}
+    \field{title}{Designing Data-Intensive Applications: The Big Ideas Behind
+  Reliable, Scalable, and Maintainable Systems}
+    \list{location}{1}{%
+      {Sebastopol, CA, USA}%
+    }
+    \field{year}{2017}
+  \endentry
+
+  \entry{omg2017uml}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=O}{%
+         family={{Object Management Group}},
+         familyi={O\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{O1}
+    \strng{fullhash}{O1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{howpublished}{\url{https://www.omg.org/spec/UML/2.5.1/}}
+    \field{note}{Truy cập tháng 11/2026}
+    \field{title}{{OMG Unified Modeling Language (OMG UML)}, Version 2.5.1}
+    \field{year}{2017}
+  \endentry
+
+  \entry{fowler2003uml}{book}{}{}
+    \name{author}{1}{}{%
+      {{hash=FM}{%
+         family={Fowler},
+         familyi={F\bibinitperiod},
+         given={Martin},
+         giveni={M\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {Addison-Wesley}%
+    }
+    \strng{namehash}{FM1}
+    \strng{fullhash}{FM1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{edition}{3rd}
+    \field{isbn}{978-0321193681}
+    \field{title}{{UML} Distilled: A Brief Guide to the Standard Object
+  Modeling Language}
+    \list{location}{1}{%
+      {Boston, MA, USA}%
+    }
+    \field{year}{2003}
+  \endentry
+
+  \entry{uber2018h3}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=U}{%
+         family={{Uber Technologies}},
+         familyi={U\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{U2}
+    \strng{fullhash}{U2}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{howpublished}{\url{https://h3geo.org/}}
+    \field{note}{Truy cập tháng 11/2026}
+    \field{title}{{H3}: A Hierarchical Hexagonal Geospatial Indexing System}
+    \field{year}{2018}
+  \endentry
+
+  \entry{gray1993transaction}{book}{}{}
+    \name{author}{2}{}{%
+      {{hash=GJ}{%
+         family={Gray},
+         familyi={G\bibinitperiod},
+         given={Jim},
+         giveni={J\bibinitperiod},
+      }}%
+      {{hash=RA}{%
+         family={Reuter},
+         familyi={R\bibinitperiod},
+         given={Andreas},
+         giveni={A\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {Morgan Kaufmann}%
+    }
+    \strng{namehash}{GJRA1}
+    \strng{fullhash}{GJRA1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{isbn}{978-1558601901}
+    \field{title}{Transaction Processing: Concepts and Techniques}
+    \list{location}{1}{%
+      {San Francisco, CA, USA}%
+    }
+    \field{year}{1993}
+  \endentry
+
+  \entry{kung1981optimistic}{article}{}{}
+    \name{author}{2}{}{%
+      {{hash=KHT}{%
+         family={Kung},
+         familyi={K\bibinitperiod},
+         given={H.\bibnamedelima T.},
+         giveni={H\bibinitperiod\bibinitdelim T\bibinitperiod},
+      }}%
+      {{hash=RJT}{%
+         family={Robinson},
+         familyi={R\bibinitperiod},
+         given={John\bibnamedelima T.},
+         giveni={J\bibinitperiod\bibinitdelim T\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {ACM}%
+    }
+    \strng{namehash}{KHTRJT1}
+    \strng{fullhash}{KHTRJT1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{number}{2}
+    \field{pages}{213\bibrangedash 226}
+    \field{title}{On Optimistic Methods for Concurrency Control}
+    \field{volume}{6}
+    \field{journaltitle}{ACM Transactions on Database Systems}
+    \field{month}{06}
+    \field{year}{1981}
+  \endentry
+
+  \entry{nir2016redlock}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=LSS}{%
+         family={Leibiusky},
+         familyi={L\bibinitperiod},
+         given={Salvatore\bibnamedelima Sanfilippo},
+         giveni={S\bibinitperiod\bibinitdelim S\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{LSS1}
+    \strng{fullhash}{LSS1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+  \field{howpublished}{\url{https://redis.io/docs/manual/patterns/distributed-locks/}}
+    \field{note}{Truy cập tháng 11/2026}
+    \field{title}{Distributed Locks with {Redis}: The {Redlock} Algorithm}
+    \field{year}{2016}
+  \endentry
+
+  \entry{richardson2018microservices}{book}{}{}
+    \name{author}{1}{}{%
+      {{hash=RC}{%
+         family={Richardson},
+         familyi={R\bibinitperiod},
+         given={Chris},
+         giveni={C\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {Manning Publications}%
+    }
+    \strng{namehash}{RC1}
+    \strng{fullhash}{RC1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{isbn}{978-1617294549}
+    \field{title}{Microservices Patterns: With Examples in Java}
+    \list{location}{1}{%
+      {Shelter Island, NY, USA}%
+    }
+    \field{year}{2018}
+  \endentry
+
+  \entry{redis2024geo}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=R}{%
+         family={{Redis Ltd.}},
+         familyi={R\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{R1}
+    \strng{fullhash}{R1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{howpublished}{\url{https://redis.io/docs/data-types/geospatial/}}
+    \field{note}{Truy cập tháng 11/2026}
+    \field{title}{{Redis Geospatial} Data Structures and Commands}
+    \field{year}{2024}
+  \endentry
+
+  \entry{tanenbaum2017distributed}{book}{}{}
+    \name{author}{2}{}{%
+      {{hash=vSM}{%
+         prefix={van},
+         prefixi={v\bibinitperiod},
+         family={Steen},
+         familyi={S\bibinitperiod},
+         given={Maarten},
+         giveni={M\bibinitperiod},
+      }}%
+      {{hash=TAS}{%
+         family={Tanenbaum},
+         familyi={T\bibinitperiod},
+         given={Andrew\bibnamedelima S.},
+         giveni={A\bibinitperiod\bibinitdelim S\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {Maarten van Steen}%
+    }
+    \strng{namehash}{SMvTAS1}
+    \strng{fullhash}{SMvTAS1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{edition}{3rd}
+    \field{isbn}{978-1543057386}
+    \field{title}{Distributed Systems}
+    \field{year}{2017}
+  \endentry
+\enddatalist
+\endinput
