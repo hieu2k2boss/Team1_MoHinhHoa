@@ -1,20 +1,20 @@
 # Fdb version 4
-["bibtex Bia"] 1796739417.59141 "Bia.aux" "Bia.bbl" "Bia" 1796739424.566 0
-  "./Bia-blx.bib" 1796739422 343 eecd58be191eac03682f8fda492bb690 ""
-  "./Danh_sach_tai_lieu_tham_khao.bib" 1796701167 6020 ef62370b1c5076f1bb9cae836fdc61e9 ""
-  "Bia.aux" 1796739422 605 d506d2ac720d23d203ed783cfc00562c "pdflatex"
+["bibtex Bia"] 1796739417.59141 "Bia.aux" "Bia.bbl" "Bia" 1796964747.08358 0
+  "./Bia-blx.bib" 1796964744 343 eecd58be191eac03682f8fda492bb690 ""
+  "./Danh_sach_tai_lieu_tham_khao.bib" 1796726366 6020 ef62370b1c5076f1bb9cae836fdc61e9 ""
+  "Bia.aux" 1796964744 605 d506d2ac720d23d203ed783cfc00562c "pdflatex"
   "C:/Users/hieu2/AppData/Local/Programs/MiKTeX/bibtex/bst/biblatex/biblatex.bst" 1752408733 65510 9a2a51799b543ff279b8ea2dd91ec499 ""
   (generated)
   "Bia.bbl"
   "Bia.blg"
   (rewritten before read)
-["pdflatex"] 1796739418.28889 "c:/Users/hieu2/Desktop/Mô hình hóa/report/BaoCao_IT6818_Nhom1/Bia.tex" "Bia.pdf" "Bia" 1796739424.56817 0
-  "BaoCao.tex" 1796702214 12088 e83abed2137d202b0977ace75d7c1a3d ""
-  "Bia.aux" 1796739422 605 d506d2ac720d23d203ed783cfc00562c "pdflatex"
-  "Bia.bbl" 1796739418 540 47390d0fec917a8062f60a58a9b6d248 "bibtex Bia"
-  "Bia.out" 1796739422 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
-  "Bia.run.xml" 1796739422 2628 ded466df748aa936d1e5a43cf7e3321d "pdflatex"
-  "Bia.tex" 1796739412 1381 7e086f171802cec75cc94db5a42c3510 ""
+["pdflatex"] 1796964741.51976 "c:/Users/hieu2/Desktop/Mô hình hóa/report/BaoCao_IT6818_Nhom1/BaoCao_IT6818_Nhom1/Bia.tex" "Bia.pdf" "Bia" 1796964747.08501 0
+  "BaoCao.tex" 1796727414 12088 e83abed2137d202b0977ace75d7c1a3d ""
+  "Bia.aux" 1796964744 605 d506d2ac720d23d203ed783cfc00562c "pdflatex"
+  "Bia.bbl" 1796764618 540 47390d0fec917a8062f60a58a9b6d248 "bibtex Bia"
+  "Bia.out" 1796964744 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
+  "Bia.run.xml" 1796964744 2628 ded466df748aa936d1e5a43cf7e3321d "pdflatex"
+  "Bia.tex" 1796964658 1376 c1652d11f16a8c8a1a1e90545a842800 ""
   "C:/Users/hieu2/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map" 1794931455 89969 e95579120a3aa0ebc21d2737ca2ba701 ""
   "C:/Users/hieu2/AppData/Local/MiKTeX/miktex/data/le/pdftex/pdflatex.fmt" 1794587496 13333488 b4638853240659de86c946bd4b377d9d ""
   "C:/Users/hieu2/AppData/Local/Programs/MiKTeX/fonts/enc/dvips/vntex/t5.enc" 1368738347 7824 21ade6c3c7fd67cb4ace8dbc91c53118 ""
@@ -275,9 +275,9 @@
   "C:/Users/hieu2/AppData/Local/Programs/MiKTeX/tex/latex/xfor/xfor.sty" 1233849756 2689 44855b72da58344b1c1d9b3087bce6ca ""
   "C:/Users/hieu2/AppData/Local/Programs/MiKTeX/tex/latex/xkeyval/xkeyval.sty" 1656236919 4937 4ce600ce9bd4ec84d0250eb6892fcf4f ""
   "C:/Users/hieu2/AppData/Local/Programs/MiKTeX/tex/latex/xurl/xurl.sty" 1641733940 4675 e4b8c405820368c2dfb03526e16d725a ""
-  "Hinh_ve/logo_hust.png" 1795578473 13436 45aac135bb12a5bcdc7f977cf57b1c56 ""
-  "Tu_viet_tat.tex" 1796701147 4475 f40b85c6f687865c7531f1beee6f0bac ""
-  "c:/Users/hieu2/Desktop/Mô hình hóa/report/BaoCao_IT6818_Nhom1/Bia.tex" 1796739412 1381 7e086f171802cec75cc94db5a42c3510 ""
+  "Hinh_ve/logo_hust.png" 1795603672 13436 45aac135bb12a5bcdc7f977cf57b1c56 ""
+  "Tu_viet_tat.tex" 1796726346 4475 f40b85c6f687865c7531f1beee6f0bac ""
+  "c:/Users/hieu2/Desktop/Mô hình hóa/report/BaoCao_IT6818_Nhom1/BaoCao_IT6818_Nhom1/Bia.tex" 1796964658 1376 c1652d11f16a8c8a1a1e90545a842800 ""
   (generated)
   "Bia-blx.bib"
   "Bia.aux"

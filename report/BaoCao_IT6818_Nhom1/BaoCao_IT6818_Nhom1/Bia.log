@@ -1,10 +1,10 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.11.13)  8 DEC 2026 21:16
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.11.13)  11 DEC 2026 11:52
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
  %&-line parsing enabled.
-**"c:/Users/hieu2/Desktop/Mô hình hóa/report/BaoCao_IT6818_Nhom1/Bia.tex"
-(c:/Users/hieu2/Desktop/Mô hình hóa/report/BaoCao_IT6818_Nhom1/Bia.tex
+**"c:/Users/hieu2/Desktop/Mô hình hóa/report/BaoCao_IT6818_Nhom1/BaoCao_IT6818_Nhom1/Bia.tex"
+(c:/Users/hieu2/Desktop/Mô hình hóa/report/BaoCao_IT6818_Nhom1/BaoCao_IT6818_Nhom1/Bia.tex
 LaTeX2e <2025-11-01>
 L3 programming layer <2025-12-24>
 (C:\Users\hieu2\AppData\Local\Programs\MiKTeX\tex/latex/subfiles\subfiles.cls
@@ -1477,16 +1477,16 @@ File: Hinh_ve/logo_hust.png Graphic file (type png)
 <use Hinh_ve/logo_hust.png>
 Package pdftex.def Info: Hinh_ve/logo_hust.png  used on input line 11.
 (pdftex.def)             Requested size: 49.50174pt x 73.97733pt.
-LaTeX Font Info:    Calculating math sizes for size <11.86258> on input line 23.
-LaTeX Font Info:    Trying to load font information for U+lasy on input line 23.
+LaTeX Font Info:    Calculating math sizes for size <11.86258> on input line 24.
+LaTeX Font Info:    Trying to load font information for U+lasy on input line 24.
  (C:\Users\hieu2\AppData\Local\Programs\MiKTeX\tex/latex/base\ulasy.fd
 File: ulasy.fd 1998/08/17 v2.2e LaTeX symbol font definitions
 )
-LaTeX Font Info:    Trying to load font information for U+msa on input line 23.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 24.
  (C:\Users\hieu2\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 23.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 24.
  (C:\Users\hieu2\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 ) [1
@@ -1515,14 +1515,14 @@ Package logreq Info: Writing requests to 'Bia.run.xml'.
  ) 
 Here is how much of TeX's memory you used:
  45849 strings out of 467871
- 918497 string characters out of 5418375
+ 918737 string characters out of 5418375
  1799693 words of memory out of 5000000
  74003 multiletter control sequences out of 15000+600000
  650191 words of font info for 71 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 128i,7n,124p,2611b,858s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 128i,7n,124p,2631b,858s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <C:/Users/hieu2/AppData/Local/Programs/MiKTeX/fonts/type1/vntex/urwvn/utmb8v.pfb><C:/Users/hieu2/AppData/Local/Programs/MiKTeX/fonts/type1/vntex/urwvn/utmr8v.pfb>
-Output written on Bia.pdf (1 page, 62618 bytes).
+Output written on Bia.pdf (1 page, 62603 bytes).
 PDF statistics:
  28 PDF objects out of 1000 (max. 8388607)
  2 named destinations out of 1000 (max. 500000)

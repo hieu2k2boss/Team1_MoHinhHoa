@@ -1,33 +1,33 @@
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {2.1}{\ignorespaces Ánh xạ các biểu đồ UML sang mục tiêu phân tích của đề tài}}{4}{table.caption.6}%
-\contentsline {table}{\numberline {2.2}{\ignorespaces Vòng mở rộng bán kính tìm tài xế theo k-ring H3}}{6}{table.caption.7}%
+\contentsline {table}{\numberline {2.1}{\ignorespaces Ánh xạ các biểu đồ UML sang mục tiêu phân tích của đề tài}}{4}{table.caption.4}%
+\contentsline {table}{\numberline {2.2}{\ignorespaces Vòng mở rộng bán kính tìm tài xế theo k-ring H3}}{6}{table.caption.5}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {3.1}{\ignorespaces Tóm tắt mười ca sử dụng của hệ thống}}{11}{table.caption.9}%
-\contentsline {table}{\numberline {3.2}{\ignorespaces Đặc tả ca sử dụng UC02 -- Đặt chuyến xe}}{11}{table.caption.10}%
-\contentsline {table}{\numberline {3.3}{\ignorespaces Đặc tả ca sử dụng UC07 -- Nhận / Từ chối yêu cầu cuốc}}{12}{table.caption.11}%
-\contentsline {table}{\numberline {3.4}{\ignorespaces Đặc tả ca sử dụng UC05 -- Thanh toán chuyến đi}}{12}{table.caption.12}%
+\contentsline {table}{\numberline {3.1}{\ignorespaces Tóm tắt mười ca sử dụng của hệ thống}}{11}{table.caption.7}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Đặc tả ca sử dụng UC02 -- Đặt chuyến xe}}{11}{table.caption.8}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Đặc tả ca sử dụng UC07 -- Nhận / Từ chối yêu cầu cuốc}}{12}{table.caption.9}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Đặc tả ca sử dụng UC05 -- Thanh toán chuyến đi}}{15}{table.caption.10}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {4.1}{\ignorespaces Ánh xạ yêu cầu phi chức năng sang cơ chế kiến trúc}}{17}{table.caption.15}%
-\contentsline {table}{\numberline {4.2}{\ignorespaces Hai lớp khóa phân tán bảo vệ tính an toàn của gán chuyến}}{20}{table.caption.18}%
-\contentsline {table}{\numberline {4.3}{\ignorespaces Bảng chuyển trạng thái đầy đủ của \texttt {Trip} (gồm cả các chuyển bị chặn)}}{21}{table.caption.20}%
+\contentsline {table}{\numberline {4.1}{\ignorespaces Ánh xạ yêu cầu phi chức năng sang cơ chế kiến trúc}}{17}{table.caption.13}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Hai lớp khóa phân tán bảo vệ tính an toàn của gán chuyến}}{18}{table.caption.16}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Bảng chuyển trạng thái đầy đủ của \texttt {Trip} (gồm cả các chuyển bị chặn)}}{21}{table.caption.18}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {5.1}{\ignorespaces Phân rã độ trễ đường tới hạn của một yêu cầu điều phối}}{26}{table.caption.21}%
-\contentsline {table}{\numberline {5.2}{\ignorespaces Bốn cấu hình mở rộng ngang của thực nghiệm}}{27}{table.caption.22}%
-\contentsline {table}{\numberline {5.3}{\ignorespaces Kết quả mô phỏng tải: trung vị 5 lần lặp mỗi cấu hình (p99 lấy giá trị xấu nhất)}}{27}{table.caption.23}%
-\contentsline {table}{\numberline {5.4}{\ignorespaces Đối chiếu kết quả thực nghiệm với các mục tiêu phi chức năng}}{29}{table.caption.26}%
+\contentsline {table}{\numberline {5.1}{\ignorespaces Phân rã độ trễ đường tới hạn của một yêu cầu điều phối}}{26}{table.caption.19}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces Bốn cấu hình mở rộng ngang của thực nghiệm}}{27}{table.caption.20}%
+\contentsline {table}{\numberline {5.3}{\ignorespaces Kết quả mô phỏng tải: trung vị 5 lần lặp mỗi cấu hình (p99 lấy giá trị xấu nhất)}}{27}{table.caption.21}%
+\contentsline {table}{\numberline {5.4}{\ignorespaces Đối chiếu kết quả thực nghiệm với các mục tiêu phi chức năng}}{29}{table.caption.24}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {6.1}{\ignorespaces Đối chiếu kết quả định lượng với mục tiêu đề tài}}{32}{table.caption.27}%
+\contentsline {table}{\numberline {6.1}{\ignorespaces Đối chiếu kết quả định lượng với mục tiêu đề tài}}{32}{table.caption.25}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {A.1}{\ignorespaces Đặc tả rút gọn mười ca sử dụng}}{36}{table.caption.32}%
-\contentsline {table}{\numberline {A.2}{\ignorespaces Đặc tả UC03 -- Hủy chuyến}}{37}{table.caption.33}%
-\contentsline {table}{\numberline {A.3}{\ignorespaces Đặc tả UC06 -- Cập nhật vị trí GPS}}{37}{table.caption.34}%
-\contentsline {table}{\numberline {A.4}{\ignorespaces Đặc tả UC08 -- Cập nhật trạng thái chuyến}}{37}{table.caption.35}%
-\contentsline {table}{\numberline {A.5}{\ignorespaces Danh mục sự kiện Kafka và khóa phân vùng}}{38}{table.caption.36}%
-\contentsline {table}{\numberline {A.6}{\ignorespaces Hợp đồng API chính giữa client và hệ thống}}{39}{table.caption.37}%
+\contentsline {table}{\numberline {A.1}{\ignorespaces Đặc tả rút gọn mười ca sử dụng}}{36}{table.caption.30}%
+\contentsline {table}{\numberline {A.2}{\ignorespaces Đặc tả UC03 -- Hủy chuyến}}{37}{table.caption.31}%
+\contentsline {table}{\numberline {A.3}{\ignorespaces Đặc tả UC06 -- Cập nhật vị trí GPS}}{37}{table.caption.32}%
+\contentsline {table}{\numberline {A.4}{\ignorespaces Đặc tả UC08 -- Cập nhật trạng thái chuyến}}{37}{table.caption.33}%
+\contentsline {table}{\numberline {A.5}{\ignorespaces Danh mục sự kiện Kafka và khóa phân vùng}}{38}{table.caption.34}%
+\contentsline {table}{\numberline {A.6}{\ignorespaces Hợp đồng API chính giữa client và hệ thống}}{39}{table.caption.35}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {B.1}{\ignorespaces Phân công công việc chi tiết của bốn thành viên Nhóm 1}}{41}{table.caption.38}%
-\contentsline {table}{\numberline {B.2}{\ignorespaces Ma trận phản biện chéo giữa các thành viên}}{42}{table.caption.39}%
-\contentsline {table}{\numberline {B.3}{\ignorespaces Tiến độ thực hiện theo mốc bàn giao}}{42}{table.caption.40}%
+\contentsline {table}{\numberline {B.1}{\ignorespaces Phân công công việc chi tiết của bốn thành viên Nhóm 1}}{41}{table.caption.36}%
+\contentsline {table}{\numberline {B.2}{\ignorespaces Ma trận phản biện chéo giữa các thành viên}}{42}{table.caption.37}%
+\contentsline {table}{\numberline {B.3}{\ignorespaces Tiến độ thực hiện theo mốc bàn giao}}{42}{table.caption.38}%
 \contentsfinish 
 \contentsfinish 

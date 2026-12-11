@@ -36,17 +36,17 @@
 \contentsline {section}{\numberline {3.2}Biểu đồ Use Case tổng quát}{10}{section.3.2}%
 \contentsline {section}{\numberline {3.3}Đặc tả chi tiết ca sử dụng trọng tâm}{11}{section.3.3}%
 \contentsline {subsection}{\numberline {3.3.1}UC02 -- Đặt chuyến xe}{11}{subsection.3.3.1}%
-\contentsline {subsection}{\numberline {3.3.2}UC07 -- Nhận / Từ chối yêu cầu cuốc}{13}{subsection.3.3.2}%
-\contentsline {subsection}{\numberline {3.3.3}UC05 -- Thanh toán chuyến đi}{13}{subsection.3.3.3}%
-\contentsline {section}{\numberline {3.4}Biểu đồ Hoạt động luồng đặt chuyến}{13}{section.3.4}%
-\contentsline {section}{\numberline {3.5}Biểu đồ Lớp miền nghiệp vụ}{13}{section.3.5}%
-\contentsline {section}{\numberline {3.6}Tổng kết chương}{13}{section.3.6}%
+\contentsline {subsection}{\numberline {3.3.2}UC07 -- Nhận / Từ chối yêu cầu cuốc}{12}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}UC05 -- Thanh toán chuyến đi}{12}{subsection.3.3.3}%
+\contentsline {section}{\numberline {3.4}Biểu đồ Hoạt động luồng đặt chuyến}{12}{section.3.4}%
+\contentsline {section}{\numberline {3.5}Biểu đồ Lớp miền nghiệp vụ}{12}{section.3.5}%
+\contentsline {section}{\numberline {3.6}Tổng kết chương}{15}{section.3.6}%
 \contentsline {chapter}{\numberline {4}THIẾT KẾ KIẾN TRÚC MỞ RỘNG VÀ MÔ HÌNH HÀNH VI}{16}{chapter.4}%
 \contentsline {section}{\numberline {4.1}Nguyên tắc thiết kế kiến trúc}{16}{section.4.1}%
 \contentsline {section}{\numberline {4.2}Biểu đồ Triển khai trên Kubernetes}{16}{section.4.2}%
 \contentsline {section}{\numberline {4.3}Biểu đồ Tuần tự: điều phối thời gian thực và khóa SETNX}{18}{section.4.3}%
-\contentsline {section}{\numberline {4.4}Biểu đồ Máy trạng thái vòng đời chuyến đi}{20}{section.4.4}%
-\contentsline {section}{\numberline {4.5}Tổng kết chương}{20}{section.4.5}%
+\contentsline {section}{\numberline {4.4}Biểu đồ Máy trạng thái vòng đời chuyến đi}{18}{section.4.4}%
+\contentsline {section}{\numberline {4.5}Tổng kết chương}{18}{section.4.5}%
 \contentsline {chapter}{\numberline {5}PHÂN TÍCH TÍNH CHẤT HỆ THỐNG VÀ THỰC NGHIỆM MÔ PHỎNG}{23}{chapter.5}%
 \contentsline {section}{\numberline {5.1}Mô hình hình thức và các bất biến an toàn}{23}{section.5.1}%
 \contentsline {subsection}{\numberline {5.1.1}Trạng thái, khóa và quan hệ chuyển dịch}{23}{subsection.5.1.1}%
@@ -71,8 +71,8 @@
 \contentsline {section}{\numberline {6.3}Hạn chế}{32}{section.6.3}%
 \contentsline {section}{\numberline {6.4}Hướng phát triển}{33}{section.6.4}%
 \contentsline {section}{\numberline {6.5}Kết luận}{33}{section.6.5}%
-\contentsline {chapter}{TÀI LIỆU THAM KHẢO}{34}{section*.28}%
-\contentsline {chapter}{PHỤ LỤC}{35}{section*.31}%
+\contentsline {chapter}{TÀI LIỆU THAM KHẢO}{34}{section*.26}%
+\contentsline {chapter}{PHỤ LỤC}{35}{section*.29}%
 \renewcommand {\chapappintoc }{PHỤ LỤC }
 \contentsline {chapter}{\numberline {A}ĐẶC TẢ CA SỬ DỤNG VÀ LUỒNG SỰ KIỆN KAFKA/API}{36}{appendix.A}%
 \contentsline {section}{\numberline {A.1}Đặc tả đầy đủ các ca sử dụng UC01--UC10}{36}{section.A.1}%

@@ -1,6 +1,6 @@
-PWD c:\Users\hieu2\Desktop\Mô hình hóa\report\BaoCao_IT6818_Nhom1
+PWD c:\Users\hieu2\Desktop\Mô hình hóa\report\BaoCao_IT6818_Nhom1\BaoCao_IT6818_Nhom1
 INPUT C:\Users\hieu2\AppData\Local\MiKTeX\miktex\data\le\pdftex\pdflatex.fmt
-INPUT c:\Users\hieu2\Desktop\Mô hình hóa\report\BaoCao_IT6818_Nhom1\Bia.tex
+INPUT c:\Users\hieu2\Desktop\Mô hình hóa\report\BaoCao_IT6818_Nhom1\BaoCao_IT6818_Nhom1\Bia.tex
 OUTPUT Bia.log
 INPUT C:\Users\hieu2\AppData\Local\Programs\MiKTeX\tex\latex\subfiles\subfiles.cls
 INPUT C:\Users\hieu2\AppData\Local\Programs\MiKTeX\tex\latex\subfiles\subfiles.cls

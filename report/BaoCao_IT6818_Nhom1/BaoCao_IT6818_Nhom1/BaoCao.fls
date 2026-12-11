@@ -1,6 +1,6 @@
-PWD c:\Users\hieu2\Desktop\Mô hình hóa\report\BaoCao_IT6818_Nhom1
+PWD c:\Users\hieu2\Desktop\Mô hình hóa\report\BaoCao_IT6818_Nhom1\BaoCao_IT6818_Nhom1
 INPUT C:\Users\hieu2\AppData\Local\MiKTeX\miktex\data\le\pdftex\pdflatex.fmt
-INPUT c:\Users\hieu2\Desktop\Mô hình hóa\report\BaoCao_IT6818_Nhom1\BaoCao.tex
+INPUT c:\Users\hieu2\Desktop\Mô hình hóa\report\BaoCao_IT6818_Nhom1\BaoCao_IT6818_Nhom1\BaoCao.tex
 OUTPUT BaoCao.log
 INPUT C:\Users\hieu2\AppData\Local\Programs\MiKTeX\tex\latex\base\report.cls
 INPUT C:\Users\hieu2\AppData\Local\Programs\MiKTeX\tex\latex\base\report.cls
@@ -484,14 +484,8 @@ INPUT .\BaoCao.bbl
 INPUT .\BaoCao.bbl
 INPUT .\BaoCao.bbl
 INPUT BaoCao.bbl
-INPUT .\BaoCao.out
-INPUT .\BaoCao.out
-INPUT BaoCao.out
-INPUT BaoCao.out
-OUTPUT BaoCao.pdf
-INPUT .\BaoCao.out
-INPUT .\BaoCao.out
 OUTPUT BaoCao.out
+OUTPUT BaoCao.pdf
 INPUT .\Bia.tex
 INPUT .\Bia.tex
 INPUT Bia.tex
@@ -593,17 +587,8 @@ INPUT Chuong\0_3_Tom_tat_noi_dung.tex
 INPUT .\Chuong\0_3_Tom_tat_noi_dung.tex
 INPUT .\Chuong\0_3_Tom_tat_noi_dung.tex
 INPUT Chuong\0_3_Tom_tat_noi_dung.tex
-INPUT .\BaoCao.toc
-INPUT .\BaoCao.toc
-INPUT BaoCao.toc
 OUTPUT BaoCao.toc
-INPUT .\BaoCao.lof
-INPUT .\BaoCao.lof
-INPUT BaoCao.lof
 OUTPUT BaoCao.lof
-INPUT .\BaoCao.lot
-INPUT .\BaoCao.lot
-INPUT BaoCao.lot
 OUTPUT BaoCao.lot
 INPUT .\Chuong\1_Gioi_thieu.tex
 INPUT .\Chuong\1_Gioi_thieu.tex
@@ -670,7 +655,6 @@ INPUT .\Chuong\4_Kien_truc.tex
 INPUT .\Chuong\4_Kien_truc.tex
 INPUT Chuong\4_Kien_truc.tex
 INPUT C:\Users\hieu2\AppData\Local\Programs\MiKTeX\fonts\tfm\vntex\urwvn\utmr8v.tfm
-INPUT C:\Users\hieu2\AppData\Local\Programs\MiKTeX\fonts\tfm\vntex\urwvn\utmb8v.tfm
 INPUT C:\Users\hieu2\AppData\Local\Programs\MiKTeX\fonts\tfm\vntex\urwvn\utmri8v.tfm
 INPUT C:\Users\hieu2\AppData\Local\Programs\MiKTeX\fonts\tfm\public\amsfonts\cmextra\cmex7.tfm
 INPUT C:\Users\hieu2\AppData\Local\Programs\MiKTeX\fonts\tfm\public\amsfonts\cmextra\cmex7.tfm
@@ -736,7 +720,6 @@ INPUT Chuong\Phu_luc_B.tex
 INPUT BaoCao.aux
 INPUT .\BaoCao.out
 INPUT .\BaoCao.out
-INPUT BaoCao.run.xml
 OUTPUT BaoCao.run.xml
 INPUT C:\Users\hieu2\AppData\Local\Programs\MiKTeX\fonts\type1\public\amsfonts\cm\cmmi10.pfb
 INPUT C:\Users\hieu2\AppData\Local\Programs\MiKTeX\fonts\type1\public\amsfonts\cm\cmmi10.pfb
